@@ -685,6 +685,7 @@ button {
           onfocus="selectAllAmount(this)"
           onclick="selectAllAmount(this)"
           onmouseup="preventDeselect(event)"
+          onkeydown="handleAmountKeydown(event)"
           oninput="handleAmountInput(this)"
           onblur="finalizeAmountFormat(this)"
         >
@@ -800,7 +801,8 @@ let sessionData = { config: null, cachedRates: null, lastCacheUpdate: null };
 
 /* ============================================================
    Formateo y parseo con separador de miles (.) y decimal (,)
-   para el input del monto en vivo, preservando el cursor.
+   Sin suposiciones al borrar: los puntos de miles se limpian
+   y solo la coma ingresada manualmente abre decimales.
    ============================================================ */
 function parseFormattedAmount(raw) {
   if (typeof raw === 'number') return raw;
@@ -811,46 +813,25 @@ function parseFormattedAmount(raw) {
 }
 
 function formatInputLive(rawValue, cursorPos) {
-  // Contamos cuántos caracteres significativos (dígitos o coma decimal) había antes del cursor
   let sigBeforeCursor = 0;
   for (let i = 0; i < cursorPos; i++) {
-    if (/[0-9,.]/.test(rawValue[i])) sigBeforeCursor++;
+    if (/[0-9,]/.test(rawValue[i])) sigBeforeCursor++;
   }
 
-  // Filtramos solo dígitos, comas y puntos
-  let cleaned = rawValue.replace(/[^0-9.,]/g, '');
+  // Eliminamos puntos de miles y cualquier carácter no numérico salvo la coma
+  let cleaned = rawValue.replace(/\./g, '').replace(/[^0-9,]/g, '');
 
-  // Si el usuario teclea un punto como separador decimal (muy común en teclados numéricos),
-  // y no hay coma previa, lo interpretamos como coma decimal si es el único o último separador
-  // con hasta 2 dígitos detrás.
-  const hasComma = cleaned.includes(',');
-  if (!hasComma && cleaned.includes('.')) {
-    const parts = cleaned.split('.');
-    // Si escribió algo como "1250.5" o "1250.50" o termina en ".", lo tratamos como decimal
-    if (parts.length === 2 && parts[1].length <= 2) {
-      cleaned = parts[0] + ',' + parts[1];
-    } else {
-      cleaned = parts.join('');
-    }
-  } else {
-    // Quitamos los puntos de miles existentes para reconstruirlos limpios
-    cleaned = cleaned.replace(/\./g, '');
-  }
-
-  // Permitimos solo la primera coma decimal
+  // Solo la coma ingresada manualmente abre la parte decimal (máx. 2 decimales)
   const commaIdx = cleaned.indexOf(',');
   let intPart = commaIdx >= 0 ? cleaned.slice(0, commaIdx) : cleaned;
   let decPart = commaIdx >= 0 ? cleaned.slice(commaIdx + 1).replace(/,/g, '').slice(0, 2) : null;
 
-  // Limpiamos ceros a la izquierda innecesarios (ej: "05" -> "5", pero "0" o "0,5" se mantienen)
   intPart = intPart.replace(/^0+(?=\d)/, '');
   if (intPart === '' && decPart !== null) intPart = '0';
 
-  // Insertamos puntos de miles cada 3 dígitos
   const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const formatted = decPart !== null ? `${formattedInt},${decPart}` : formattedInt;
 
-  // Recalculamos nueva posición del cursor según caracteres significativos
   let newCursor = 0;
   let sigSeen = 0;
   while (newCursor < formatted.length && sigSeen < sigBeforeCursor) {
@@ -859,6 +840,23 @@ function formatInputLive(rawValue, cursorPos) {
   }
 
   return { formatted, newCursor };
+}
+
+function handleAmountKeydown(e) {
+  // Si el usuario presiona '.' en el teclado numérico, lo inserta como ',' decimal
+  if (e.key === '.') {
+    e.preventDefault();
+    const el = e.target;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    const withoutSelection = el.value.slice(0, start) + el.value.slice(end);
+    if (withoutSelection.includes(',')) return;
+
+    el.value = el.value.slice(0, start) + ',' + el.value.slice(end);
+    const nextPos = start + 1;
+    try { el.setSelectionRange(nextPos, nextPos); } catch (_) {}
+    handleAmountInput(el);
+  }
 }
 
 function handleAmountInput(el) {
