@@ -1,19 +1,26 @@
 {
-  "name": "FX · Conversor de monedas",
-  "short_name": "FX Cambio",
-  "description": "Conversor de monedas offline de mesa de cambio para viajes.",
-  "start_url": "./index.html",
+  "name": "Compendio · Utilidades de viaje",
+  "short_name": "Compendio",
+  "description": "Conversor de divisas, reloj mundial, planificador de jet lag y conversor de talles. Funciona sin conexión.",
+  "lang": "es-AR",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F6F4EE",
   "theme_color": "#FDBE02",
   "orientation": "any",
+  "categories": ["travel", "utilities", "finance"],
   "icons": [
-    {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23FDBE02'/%3E%3Crect x='36' y='36' width='440' height='440' fill='none' stroke='%23141000' stroke-width='12'/%3E%3Cpath d='M128 212 H364 L304 152' fill='none' stroke='%23141000' stroke-width='32' stroke-linecap='square'/%3E%3Cpath d='M384 328 H148 L208 388' fill='none' stroke='%23141000' stroke-width='32' stroke-linecap='square'/%3E%3Crect x='36' y='36' width='104' height='52' fill='%23141000'/%3E%3Ctext x='88' y='71' text-anchor='middle' font-family='monospace' font-weight='700' font-size='28' fill='%23FDBE02'%3EFX%3C/text%3E%3C/svg%3E",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Conversor FX", "url": "./fx.html" },
+    { "name": "World Time", "url": "./worldtime.html" },
+    { "name": "JetLag", "url": "./jetlag.html" },
+    { "name": "Talles", "url": "./sizes.html" }
   ]
 }

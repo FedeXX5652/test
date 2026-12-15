@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FDBE02">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>JetLag · Compendio</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Compendio">
+<meta name="application-name" content="Compendio">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./theme.css">
+<style>
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 32px);
+  align-items: start;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.form-grid .span-2 { grid-column: 1 / -1; }
+.form-grid input { width: 100%; }
+.form-grid input.time-24,
+.form-grid input[type="date"],
+#dur { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+
+.route-swap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: end;
+}
+.route-swap .btn-swap {
+  padding: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 16px;
+  background: var(--bg-60);
+}
+.route-swap .btn-swap:hover { background: var(--accent-10); color: var(--accent-ink); border-color: var(--ink); }
+.dur-hint { font-size: 11px; color: var(--ink-muted); min-height: 14px; }
+.dur-hint.err { color: var(--err); }
+
+/* --- Resumen --- */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 2px solid var(--rule-strong);
+  border-left: 1px solid var(--rule);
+}
+.stat {
+  padding: 12px;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  min-width: 0;
+}
+.stat .value {
+  display: block;
+  font-size: clamp(20px, 3.4vw, 26px);
+  font-weight: 600;
+  line-height: 1.15;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.stat .sub { display: block; font-size: 11.5px; color: var(--ink-muted); margin-top: 2px; }
+.stat.accent { background: var(--accent-10); color: var(--accent-ink); }
+.stat.accent .label-caps, .stat.accent .sub { color: var(--accent-ink); opacity: 0.78; }
+
+/* --- Figura de ruta --- */
+.route-figure {
+  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 12px 6px;
+}
+.route-figure text { font-family: "JetBrains Mono", monospace; fill: currentColor; }
+
+/* --- Barras de 24 bloques --- */
+.bars { margin-top: 22px; }
+.bar-row { margin-bottom: 12px; }
+.bar-row .bar-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.bar-row .bar-label b { font-weight: 700; }
+.bar-row .bar-label span { color: var(--ink-muted); }
+.bar {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  border: 1px solid var(--ink);
+  height: 30px;
+}
+.bar i {
+  display: block;
+  border-right: 1px solid var(--rule);
+  background: transparent;
+  transform-origin: bottom;
+}
+.bar i:last-child { border-right: none; }
+.bar i.sleep {
+  background: var(--ink);
+  animation: barIn 0.38s var(--ease-mech) both;
+  animation-delay: calc(var(--c, 0) * 14ms);
+}
+.bar.target i.sleep { background: var(--accent-10); }
+.bar i.mark { box-shadow: inset 0 -4px 0 var(--err); }
+@keyframes barIn {
+  from { transform: scaleY(0.15); opacity: 0; }
+  to   { transform: scaleY(1); opacity: 1; }
+}
+.bar-scale {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  font-size: 10px;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+.bar-scale span { text-align: left; }
+.bar-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 11.5px; color: var(--ink-muted); }
+.bar-legend .sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--ink); }
+
+/* --- Cronograma --- */
+.plan { margin-top: 26px; }
+.plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--rule-strong);
+}
+.plan-item {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.plan-day { display: flex; flex-direction: column; gap: 2px; }
+.plan-day .tag {
+  display: inline-block;
+  width: fit-content;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  background: var(--surface-30);
+}
+.plan-item.flight .tag { background: var(--accent-10); color: var(--accent-ink); }
+.plan-item.after .tag { background: var(--ink); color: var(--bg-60); }
+.plan-day .date { font-size: 12px; color: var(--ink-muted); }
+.plan-body strong { display: block; font-size: 14px; }
+.plan-body ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-muted); }
+.plan-body li { margin: 2px 0; }
+
+.disclaimer { margin-top: 14px; font-size: 11.5px; color: var(--ink-muted); }
+
+@media (max-width: 860px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-item { grid-template-columns: 1fr; gap: 6px; }
+  .plan-day { flex-direction: row; align-items: center; gap: 8px; }
+  .bar-scale span:nth-child(odd) { visibility: hidden; }
+}
+</style>
+<script src="./shared.js" defer></script>
+</head>
+<body>
+<div class="container">
+
+  <nav class="compendium-nav" aria-label="Herramientas del compendio">
+    <span class="nav-brand">Compendio</span>
+    <div class="nav-links">
+      <a href="fx.html"><span class="nav-long">Conversor&nbsp;</span>FX</a>
+      <a href="worldtime.html">World Time</a>
+      <a href="jetlag.html">JetLag</a>
+      <a href="sizes.html">Talles</a>
+    </div>
+  </nav>
+
+  <header class="view-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 64 64"><path d="M40 10 A23 23 0 1 0 54 42 A17 17 0 1 1 40 10 Z" fill="currentColor"/></svg>
+      </span>
+      <h1>Planificador de jet lag</h1>
+    </div>
+    <div class="header-meta"><span>Calculado sin conexión</span></div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel" aria-label="Datos del viaje">
+      <div class="form-grid">
+        <div class="field span-2">
+          <div class="route-swap">
+            <div class="field">
+              <label for="from-input">Origen</label>
+              <div class="city-search"><input type="text" id="from-input" placeholder="Ciudad de salida" enterkeyhint="search"></div>
+            </div>
+            <button type="button" class="btn-swap" id="btn-swap" title="Invertir origen y destino" aria-label="Invertir origen y destino">⇅</button>
+          </div>
+        </div>
+        <div class="field span-2">
+          <label for="to-input">Destino</label>
+          <div class="city-search"><input type="text" id="to-input" placeholder="Ciudad de llegada" enterkeyhint="search"></div>
+        </div>
+        <div class="field">
+          <label for="date">Fecha de salida</label>
+          <input type="date" id="date">
+        </div>
+        <div class="field">
+          <label for="time">Hora de salida</label>
+          <input type="text" id="time" class="time-24" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off" value="21:00">
+        </div>
+        <div class="field span-2">
+          <label for="dur">Duración del vuelo</label>
+          <input type="text" id="dur" placeholder="12h 30m · 8h · 10.5" inputmode="text" autocomplete="off" value="12h">
+          <span class="dur-hint mono" id="dur-hint"></span>
+        </div>
+        <div class="field">
+          <label for="sleep-time">Me acuesto a las</label>
+          <input type="text" id="sleep-time" class="time-24" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off" value="23:00">
+        </div>
+        <div class="field">
+          <span class="field-label" id="sleep-dur-label">Duermo</span>
+          <div class="stepper" role="group" aria-labelledby="sleep-dur-label">
+            <button type="button" id="sleep-minus" aria-label="Menos sueño">−</button>
+            <output class="mono" id="sleep-dur" aria-live="polite">8 h</output>
+            <button type="button" id="sleep-plus" aria-label="Más sueño">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Resultado">
+      <div class="summary" id="summary"></div>
+      <div class="route-figure" id="route-figure" aria-hidden="true"></div>
+
+      <div class="bars" id="bars"></div>
+    </section>
+  </main>
+
+  <section class="plan" aria-labelledby="plan-title">
+    <h2 class="section-title" id="plan-title"><span>Cronograma día por día</span><span id="plan-meta"></span></h2>
+    <ol class="plan-list" id="plan-list"></ol>
+    <p class="disclaimer">Guía orientativa basada en exposición a la luz y horarios de sueño. No reemplaza el consejo médico.</p>
+  </section>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const C = window.Compendio;
+
+  const today = new Date();
+  const isoToday = today.getFullYear() + '-' + C.pad2(today.getMonth() + 1) + '-' + C.pad2(today.getDate());
+  const defaults = {
+    from: { name: 'Buenos Aires', tz: 'America/Argentina/Buenos_Aires', country: 'AR' },
+    to: { name: 'Madrid', tz: 'Europe/Madrid', country: 'ES' },
+    date: isoToday,
+    time: '21:00',
+    dur: '12h 30m',
+    sleepTime: '23:00',
+    sleepDur: 8
+  };
+  const state = C.load(C.KEYS.jl, defaults);
+  if (!state.from || !C.isValidTz(state.from.tz)) state.from = defaults.from;
+  if (!state.to || !C.isValidTz(state.to.tz)) state.to = defaults.to;
+
+  const $ = (id) => document.getElementById(id);
+  const fromInput = $('from-input');
+  const toInput = $('to-input');
+  const persist = () => C.save(C.KEYS.jl, state);
+
+  const dateFmt = (tz) => new Intl.DateTimeFormat(C.LOCALE, { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' });
+  const hm = (p) => C.pad2(p.hour) + ':' + C.pad2(p.minute);
+  const wrapMin = (m) => ((m % 1440) + 1440) % 1440;
+  const minToHm = (m) => { const w = Math.round(wrapMin(m)); return C.pad2(Math.floor(w / 60) % 24) + ':' + C.pad2(w % 60); };
+  const hmToMin = (s) => { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+
+  // "12h 30m", "12h30", "8h", "10.5", "10,5", "12:30", "90m"
+  function parseDuration(raw) {
+    const s = String(raw || '').trim().toLowerCase().replace(',', '.').replace(/\s+/g, ' ');
+    if (!s) return NaN;
+    let m;
+    if ((m = s.match(/^(\d+(?:\.\d+)?)\s*h[a-z]*\.?\s*(?:(\d{1,2})\s*(?:m[a-z]*)?)?$/))) return Math.round(parseFloat(m[1]) * 60) + (parseInt(m[2], 10) || 0);
+    if ((m = s.match(/^(\d{1,2}):(\d{2})$/))) return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    if ((m = s.match(/^(\d+)\s*m[a-z]*$/))) return parseInt(m[1], 10);
+    if ((m = s.match(/^\d+(?:\.\d+)?$/))) return Math.round(parseFloat(s) * 60);
+    return NaN;
+  }
+
+  function fmtDuration(min) {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return h + ' h' + (m ? ' ' + C.pad2(m) + ' min' : '');
+  }
+
+  function fmtHoursShort(h) {
+    return C.fmtNum(h, 1, h % 1 ? 1 : 0) + ' h';
+  }
+
+  /* --------------------------- Cálculo principal --------------------------- */
+  function compute() {
+    const durMin = parseDuration(state.dur);
+    const validDur = isFinite(durMin) && durMin > 0 && durMin <= 36 * 60;
+    const [y, mo, d] = (state.date || isoToday).split('-').map(Number);
+    const [hh, mm] = (state.time || '21:00').split(':').map(Number);
+    const dep = C.zonedToDate(state.from.tz, y, mo, d, hh || 0, mm || 0);
+    const arr = new Date(dep.getTime() + (validDur ? durMin : 0) * 60000);
+
+    // Diferencia real entre zonas en el momento del viaje (considera horario de verano)
+    let diffMin = C.tzOffsetMin(state.to.tz, arr) - C.tzOffsetMin(state.from.tz, arr);
+    if (diffMin > 720) diffMin -= 1440;
+    if (diffMin < -720) diffMin += 1440;
+    const absH = Math.abs(diffMin) / 60;
+    const dir = diffMin > 0 ? 'east' : diffMin < 0 ? 'west' : 'none';
+    const days = dir === 'east' ? Math.ceil(absH) : dir === 'west' ? Math.ceil(absH / 1.5) : 0;
+
+    return { durMin, validDur, dep, arr, diffMin, absH, dir, days };
+  }
+
+  /* ------------------------------- Render ---------------------------------- */
+  function render() {
+    const r = compute();
+    const hint = $('dur-hint');
+    if (r.validDur) {
+      hint.textContent = '= ' + fmtDuration(r.durMin);
+      hint.classList.remove('err');
+    } else {
+      hint.textContent = 'Formato no reconocido · probá "12h 30m", "8h" o "10.5"';
+      hint.classList.add('err');
+    }
+
+    const depP = C.zonedParts(state.from.tz, r.dep);
+    const arrP = C.zonedParts(state.to.tz, r.arr);
+    const arrDate = dateFmt(state.to.tz).format(r.arr).replace(/\./g, '');
+    const depDate = dateFmt(state.from.tz).format(r.dep).replace(/\./g, '');
+    const dirLabel = r.dir === 'east' ? 'Este →' : r.dir === 'west' ? '← Oeste' : 'Sin cambio';
+
+    $('summary').innerHTML = `
+      <div class="stat accent reveal" style="--i:0"><span class="label-caps">Diferencia</span><span class="value mono">${C.fmtDiffHours(r.diffMin)}</span><span class="sub">${r.dir === 'none' ? 'Misma zona horaria' : 'Destino respecto de origen'}</span></div>
+      <div class="stat reveal" style="--i:1"><span class="label-caps">Dirección</span><span class="value">${dirLabel}</span><span class="sub">${r.dir === 'east' ? 'Adelantar reloj · cuesta más' : r.dir === 'west' ? 'Atrasar reloj · más llevadero' : '—'}</span></div>
+      <div class="stat reveal" style="--i:2"><span class="label-caps">Llegada local</span><span class="value mono">${r.validDur ? hm(arrP) : '--:--'}</span><span class="sub">${r.validDur ? arrDate : '—'}</span></div>
+      <div class="stat reveal" style="--i:3"><span class="label-caps">Adaptación</span><span class="value mono">${r.days} ${r.days === 1 ? 'día' : 'días'}</span><span class="sub">${r.dir === 'east' ? '≈ 1 h por día' : r.dir === 'west' ? '≈ 1,5 h por día' : 'Sin desfase'}</span></div>`;
+
+    renderRoute(r, depP, arrP, depDate, arrDate);
+    renderBars(r, arrP);
+    renderPlan(r, depP, arrP);
+  }
+
+  // Ilustración de ruta: dos relojes con la hora de salida y llegada unidos por un arco
+  function renderRoute(r, depP, arrP, depDate, arrDate) {
+    const clock = (cx, p) => {
+      const a = ((p.hour % 12) + p.minute / 60) / 12 * 360;
+      const b = p.minute / 60 * 360;
+      const ticks = Array.from({ length: 12 }, (_, i) => {
+        const t = (i / 12) * Math.PI * 2;
+        return `<line x1="${cx + Math.sin(t) * 19}" y1="${46 - Math.cos(t) * 19}" x2="${cx + Math.sin(t) * 22}" y2="${46 - Math.cos(t) * 22}" stroke="currentColor" stroke-width="${i % 3 ? 1 : 2}"/>`;
+      }).join('');
+      return `<circle cx="${cx}" cy="46" r="24" fill="none" stroke="currentColor" stroke-width="2"/>${ticks}
+        <line x1="${cx}" y1="46" x2="${cx}" y2="33" stroke="currentColor" stroke-width="3" transform="rotate(${a} ${cx} 46)"/>
+        <line x1="${cx}" y1="46" x2="${cx}" y2="27" class="fig-accent" stroke-width="2" transform="rotate(${b} ${cx} 46)"/>
+        <circle cx="${cx}" cy="46" r="2.5" fill="currentColor"/>`;
+    };
+    const left = r.dir === 'west' ? 330 : 40;
+    const right = r.dir === 'west' ? 40 : 330;
+    const fromX = left, toX = right;
+    // Etiquetas ancladas hacia adentro para que no se corten en los bordes
+    const anchor = (x) => (x < 185 ? 'start' : 'end');
+    const lx = (x) => (x < 185 ? 4 : 366);
+    const arcPath = `M${fromX + (fromX < toX ? 30 : -30)} 40 Q 185 -6 ${toX + (fromX < toX ? -30 : 30)} 40`;
+    $('route-figure').innerHTML = `
+      <svg class="figure" viewBox="0 0 370 104">
+        ${clock(fromX, depP)}
+        ${clock(toX, arrP)}
+        <path d="${arcPath}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" class="fig-muted"/>
+        <path d="${arcPath}" fill="none" class="fig-accent fig-draw" stroke-width="3" style="--len:330"/>
+        <g transform="translate(185 12)"><path d="M-9 0 L9 0 M3 -6 L9 0 L3 6" fill="none" stroke="currentColor" stroke-width="2" ${fromX > toX ? 'transform="scale(-1 1)"' : ''}/></g>
+        <text x="185" y="40" text-anchor="middle" font-size="11" font-weight="600">${r.validDur ? fmtDuration(r.durMin) : '—'}</text>
+        <text x="185" y="56" text-anchor="middle" font-size="10" opacity="0.7">${C.fmtDiffHours(r.diffMin)}</text>
+        <text x="${lx(fromX)}" y="88" text-anchor="${anchor(fromX)}" font-size="10.5" font-weight="600">${escapeXml(state.from.name)}</text>
+        <text x="${lx(fromX)}" y="100" text-anchor="${anchor(fromX)}" font-size="9.5" opacity="0.7">Sale ${hm(depP)} · ${depDate}</text>
+        <text x="${lx(toX)}" y="88" text-anchor="${anchor(toX)}" font-size="10.5" font-weight="600">${escapeXml(state.to.name)}</text>
+        <text x="${lx(toX)}" y="100" text-anchor="${anchor(toX)}" font-size="9.5" opacity="0.7">${r.validDur ? 'Llega ' + hm(arrP) + ' · ' + arrDate : '—'}</text>
+      </svg>`;
+  }
+
+  function escapeXml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // 24 bloques en hora de destino: reloj biológico actual vs. objetivo
+  function renderBars(r, arrP) {
+    const sleepStart = hmToMin(state.sleepTime);
+    const sleepLen = state.sleepDur * 60;
+    const bodyStart = sleepStart + r.diffMin;         // tu noche, vista en hora de destino
+    const inSleep = (hourMin, start) => {
+      const rel = wrapMin(hourMin + 30 - start);         // centro del bloque
+      return rel < sleepLen;
+    };
+    const arrivalHour = r.validDur ? arrP.hour : -1;
+    const blocks = (start, cls) => Array.from({ length: 24 }, (_, h) => {
+      const sleep = inSleep(h * 60, start);
+      return `<i class="${sleep ? 'sleep' : ''}${h === arrivalHour ? ' mark' : ''}" style="--c:${h}" title="${C.pad2(h)}:00 ${sleep ? '· sueño' : '· vigilia'}"></i>`;
+    }).join('');
+    const scale = Array.from({ length: 24 }, (_, h) => `<span class="mono">${h % 3 === 0 ? C.pad2(h) : ''}</span>`).join('');
+
+    $('bars').innerHTML = `
+      <h2 class="section-title"><span>Reloj biológico · hora de ${escapeXml(state.to.name)}</span><span>24 bloques</span></h2>
+      <div class="bar-row">
+        <div class="bar-label"><b>Tu cuerpo al llegar</b><span class="mono">sueño ${minToHm(bodyStart)}–${minToHm(bodyStart + sleepLen)}</span></div>
+        <div class="bar" aria-label="Horas de sueño de tu cuerpo en hora destino">${blocks(bodyStart)}</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><b>Objetivo en destino</b><span class="mono">sueño ${minToHm(sleepStart)}–${minToHm(sleepStart + sleepLen)}</span></div>
+        <div class="bar target" aria-label="Horas de sueño objetivo en destino">${blocks(sleepStart)}</div>
+        <div class="bar-scale" aria-hidden="true">${scale}</div>
+      </div>
+      <div class="bar-legend">
+        <span><span class="sw" style="background:var(--ink)"></span>Sueño actual</span>
+        <span><span class="sw" style="background:var(--accent-10)"></span>Sueño objetivo</span>
+        <span><span class="sw" style="background:transparent;box-shadow:inset 0 -3px 0 var(--err)"></span>Hora de llegada</span>
+      </div>`;
+  }
+
+  function renderPlan(r, depP, arrP) {
+    const list = $('plan-list');
+    const sleepStart = hmToMin(state.sleepTime);
+    const sleepLen = state.sleepDur * 60;
+    const items = [];
+    const sign = r.dir === 'east' ? -1 : 1;  // Este: acostarse antes · Oeste: más tarde
+    const fmtOrigin = dateFmt(state.from.tz);
+    const fmtDest = dateFmt(state.to.tz);
+    const dayMs = 86400000;
+    const lightTip = r.dir === 'east'
+      ? 'Buscá luz natural temprano a la mañana; evitá pantallas y luz fuerte de noche.'
+      : 'Buscá luz natural por la tarde; evitá luz intensa muy temprano.';
+
+    $('plan-meta').textContent = r.dir === 'none' ? '' : `${state.from.name} → ${state.to.name}`;
+
+    if (r.dir === 'none') {
+      items.push({ cls: 'after', tag: 'Viaje', date: fmtOrigin.format(r.dep), title: 'Sin diferencia horaria', tips: ['Mantené tus horarios habituales. Si el vuelo es largo, dormí según la noche local.'] });
+    } else {
+      // Días previos: ajuste gradual de 1 h por día (máx. 3), solo si el desfase lo justifica
+      const pre = r.absH >= 3 ? Math.min(3, Math.floor(r.absH)) : 0;
+      for (let i = pre; i >= 1; i--) {
+        const shift = (pre - i + 1) * 60;
+        const start = sleepStart + sign * shift;
+        items.push({
+          cls: 'before',
+          tag: 'Día −' + i,
+          date: fmtOrigin.format(new Date(r.dep.getTime() - i * dayMs)).replace(/\./g, ''),
+          title: `Dormí ${minToHm(start)}–${minToHm(start + sleepLen)} (hora de origen)`,
+          tips: [
+            (r.dir === 'east' ? 'Adelantá ' : 'Atrasá ') + fmtHoursShort(shift / 60) + ' tu horario habitual, también las comidas.',
+            lightTip
+          ]
+        });
+      }
+
+      // Día de vuelo
+      const destHourAtDep = C.zonedParts(state.to.tz, r.dep).hour;
+      const flightTips = ['Al embarcar, poné el reloj en la hora de destino y comé según ese horario.'];
+      if (r.validDur) {
+        if (arrP.hour >= 5 && arrP.hour < 15) flightTips.push('Llegás de día: intentá dormir en el vuelo y aguantá despierto hasta la noche local.');
+        else if (arrP.hour >= 18 || arrP.hour < 2) flightTips.push('Llegás de noche: mantenete despierto durante el vuelo y dormí al llegar.');
+        else flightTips.push('Hacé siestas cortas (≤ 30 min) en el vuelo; prioridad: dormir la primera noche local.');
+        if (destHourAtDep >= 22 || destHourAtDep < 6) flightTips.push('Al despegar ya es de noche en destino: buen momento para dormir.');
+      }
+      flightTips.push('Hidratate bien; evitá alcohol y cafeína en exceso.');
+      items.push({
+        cls: 'flight',
+        tag: 'Vuelo',
+        date: fmtOrigin.format(r.dep).replace(/\./g, ''),
+        title: r.validDur ? `Salida ${hm(depP)} · llegada ${hm(arrP)} hora local` : `Salida ${hm(depP)}`,
+        tips: flightTips
+      });
+
+      // Días en destino: el reloj corporal converge a razón de 1 h (Este) o 1,5 h (Oeste) por día
+      const rate = r.dir === 'east' ? 1 : 1.5;
+      const preShift = pre;
+      // Días hasta absorber el desfase restante + uno de confirmación
+      const postDays = Math.max(1, Math.ceil(Math.max(0, r.absH - preShift) / rate)) + 1;
+      for (let dn = 1; dn <= postDays; dn++) {
+        const remaining = Math.max(0, r.absH - preShift - rate * (dn - 1));
+        const bodyStart = sleepStart - sign * remaining * 60;
+        const done = remaining <= 0.01;
+        const tips = done
+          ? ['Ya deberías estar adaptado: mantené horarios fijos de sueño y comidas.']
+          : [
+              `Tu cuerpo todavía pide dormir ≈ ${minToHm(bodyStart)} (desfase ${fmtHoursShort(remaining)}).`,
+              lightTip,
+              'Cafeína solo hasta las 14:00 locales; siesta máxima de 20–30 min antes de las 15:00.'
+            ];
+        items.push({
+          cls: 'after',
+          tag: 'Día +' + dn,
+          date: fmtDest.format(new Date(r.arr.getTime() + (dn - 1) * dayMs)).replace(/\./g, ''),
+          title: `Dormí ${minToHm(sleepStart)}–${minToHm(sleepStart + sleepLen)} hora local`,
+          tips
+        });
+      }
+    }
+
+    list.innerHTML = '';
+    items.forEach((it, i) => {
+      const li = document.createElement('li');
+      li.className = 'plan-item reveal ' + it.cls;
+      li.style.setProperty('--i', i);
+      li.innerHTML = `<div class="plan-day"><span class="tag mono"></span><span class="date"></span></div><div class="plan-body"><strong></strong><ul></ul></div>`;
+      li.querySelector('.tag').textContent = it.tag;
+      li.querySelector('.date').textContent = it.date;
+      li.querySelector('strong').textContent = it.title;
+      const ul = li.querySelector('ul');
+      it.tips.forEach((t) => { const tli = document.createElement('li'); tli.textContent = t; ul.appendChild(tli); });
+      list.appendChild(li);
+    });
+  }
+
+  /* -------------------------------- Inputs --------------------------------- */
+  function syncInputs() {
+    fromInput.value = state.from.name;
+    toInput.value = state.to.name;
+    $('date').value = state.date || isoToday;
+    $('time').value = state.time || '21:00';
+    $('dur').value = state.dur || '';
+    $('sleep-time').value = state.sleepTime || '23:00';
+    $('sleep-dur').textContent = C.fmtNum(state.sleepDur, 1, state.sleepDur % 1 ? 1 : 0) + ' h';
+  }
+
+  function update() { persist(); render(); }
+
+  C.attachCitySearch(fromInput, { onSelect: (c) => { state.from = c; update(); } });
+  C.attachCitySearch(toInput, { onSelect: (c) => { state.to = c; update(); } });
+  [fromInput, toInput].forEach((inp) => inp.addEventListener('blur', () => setTimeout(() => {
+    if (document.activeElement !== inp) inp.value = (inp === fromInput ? state.from : state.to).name;
+  }, 160)));
+
+  $('btn-swap').addEventListener('click', () => {
+    [state.from, state.to] = [state.to, state.from];
+    syncInputs();
+    update();
+  });
+  C.bindTimeInput($('time'));
+  C.bindTimeInput($('sleep-time'));
+  $('date').addEventListener('change', (e) => { if (e.target.value) { state.date = e.target.value; update(); } });
+  $('time').addEventListener('change', (e) => { if (e.target.value) { state.time = e.target.value; update(); } });
+  $('sleep-time').addEventListener('change', (e) => { if (e.target.value) { state.sleepTime = e.target.value; update(); } });
+  let durTimer = null;
+  $('dur').addEventListener('input', (e) => {
+    state.dur = e.target.value;
+    clearTimeout(durTimer);
+    durTimer = setTimeout(update, 250);
+  });
+  $('dur').addEventListener('blur', (e) => {
+    const min = parseDuration(e.target.value);
+    if (isFinite(min) && min > 0) {
+      state.dur = Math.floor(min / 60) + 'h' + (min % 60 ? ' ' + (min % 60) + 'm' : '');
+      e.target.value = state.dur;
+      update();
+    }
+  });
+  const stepSleep = (delta) => {
+    state.sleepDur = Math.min(12, Math.max(4, Math.round((state.sleepDur + delta) * 2) / 2));
+    syncInputs();
+    update();
+  };
+  $('sleep-minus').addEventListener('click', () => stepSleep(-0.5));
+  $('sleep-plus').addEventListener('click', () => stepSleep(0.5));
+
+  syncInputs();
+  render();
+});
+</script>
+</body>
+</html>
