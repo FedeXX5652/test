@@ -258,26 +258,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const C = window.Compendio;
 
   /* ------------------------------ Datos offline ----------------------------- */
-  // Calzado calculado con las definiciones de cada sistema, a partir del largo del pie (cm):
-  //   EU: punto de París (2/3 cm) con holgura de 1,5 cm → EU = 1,5 × (pie + 1,5)
-  //   UK: barleycorn (1/3 pulgada) con holgura de 2/3 pulgada → UK = 3 × pie(in) − 23
-  //   US: hombre = UK + 1, mujer = UK + 2
-  //   JP: largo del pie en cm (pasos de 0,5) · Mondopoint (ISO 9407, también KR/CN): en mm
-  const SHOE_SYSTEMS = ['EU', 'UK', 'US', 'JP/CM', 'MP'];
-  function shoeTable(euFrom, euTo, usOffset) {
-    const footFromEu = (eu) => eu / 1.5 - 1.5;
-    const round1 = (n) => Math.round(n * 10) / 10;
+  // Calzado: tabla de referencia de la industria (guía de talles de Nike), indexada por largo del pie.
+  //   Hombre: cm = US + 18 · UK = US − 1      Mujer: cm = US + 17 · UK = US − 2,5
+  //   EU según la misma guía · BR ≈ EU − 2 (aprox.) · JP = cm · Mondopoint (ISO 9407, también KR/CN) = mm
+  const SHOE_SYSTEMS = ['EU', 'US', 'UK', 'BR', 'JP/CM', 'MP'];
+  const SHOE_EU_M = { 6: 38.5, 6.5: 39, 7: 40, 7.5: 40.5, 8: 41, 8.5: 42, 9: 42.5, 9.5: 43, 10: 44, 10.5: 44.5, 11: 45, 11.5: 45.5, 12: 46, 12.5: 47, 13: 47.5, 14: 48.5 };
+  const SHOE_EU_W = { 4: 34.5, 4.5: 35, 5: 35.5, 5.5: 36, 6: 36.5, 6.5: 37.5, 7: 38, 7.5: 38.5, 8: 39, 8.5: 40, 9: 40.5, 9.5: 41, 10: 42, 10.5: 42.5, 11: 43, 11.5: 44 };
+  function shoeTable(euByUs, cmOffset, ukOffset) {
     const label = (n) => String(n).replace('.', ',');
-    const rows = [];
-    for (let eu = euFrom; eu <= euTo; eu++) {
-      const mid = footFromEu(eu);
-      const uk = Math.floor((3 * (mid / 2.54) - 23) * 2 + 1e-9) / 2;
-      rows.push({
-        s: { EU: String(eu), UK: label(uk), US: label(uk + usOffset), 'JP/CM': label(Math.round(mid * 2) / 2), MP: String(Math.round(mid * 2) * 5) },
-        r: [round1(footFromEu(eu - 0.5)), round1(round1(footFromEu(eu + 0.5)) - 0.1)]
-      });
-    }
-    return rows;
+    return Object.keys(euByUs).map(Number).sort((a, b) => a - b).map((us) => {
+      const cm = us + cmOffset;
+      const eu = euByUs[us];
+      return {
+        s: { EU: label(eu), US: label(us), UK: label(us - ukOffset), BR: String(Math.floor(eu - 2)), 'JP/CM': label(cm), MP: String(cm * 10) },
+        r: [Math.round((cm - 0.2) * 10) / 10, Math.round((cm + 0.2) * 10) / 10]
+      };
+    });
   }
 
   const CATS = {
@@ -349,21 +345,21 @@ document.addEventListener('DOMContentLoaded', () => {
       tip: 'Apoyá el pie sobre una hoja contra la pared, marcá el dedo más largo y medí desde el talón.',
       extra: 'Medí al final del día, con medias, y usá el pie más largo.',
       systems: SHOE_SYSTEMS,
-      table: shoeTable(38, 48, 1)
+      table: shoeTable(SHOE_EU_M, 18, 1)
     },
     'shoes-w': {
       label: 'Calzado', gender: 'w', fig: 'foot', key: 'foot', cmLabel: 'Largo del pie',
       tip: 'Apoyá el pie sobre una hoja contra la pared, marcá el dedo más largo y medí desde el talón.',
       extra: 'Si dudás entre dos talles, elegí el más grande.',
       systems: SHOE_SYSTEMS,
-      table: shoeTable(34, 43, 2)
+      table: shoeTable(SHOE_EU_W, 17, 2.5)
     }
   };
 
   const SYS_FULL = {
     'EU/AR': 'Europa · Argentina', EU: 'Europa', 'US/UK': 'EE. UU. · Reino Unido',
     US: 'Estados Unidos', UK: 'Reino Unido', IT: 'Italia', FR: 'Francia', JP: 'Japón',
-    'JP/CM': 'Japón · cm', MP: 'Mondopoint · KR / CN (mm)'
+    'JP/CM': 'Japón · cm', MP: 'Mondopoint · KR / CN (mm)', BR: 'Brasil · aprox.'
   };
   const TOLERANCE_CM = 10;
   const TOLERANCE_FOOT_CM = 1.5;
@@ -502,7 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const c = cat();
     $('guide').innerHTML = FIGS[c.fig] + '<p></p><div class="tip"></div><p class="hint source-note"></p>';
     $('guide').querySelector('.source-note').textContent = c.key === 'foot'
-      ? 'Calculado con las definiciones de cada sistema (punto de París, barleycorn, Mondopoint). Las marcas pueden variar ±½ talle.'
+      ? 'Referencia: guía de talles de Nike por largo de pie. Otras marcas pueden variar ±½ talle; BR es aproximado (EU − 2).'
       : 'Tabla orientativa: no hay un estándar único y cada marca ajusta sus talles. Ante la duda, consultá la guía de la marca.';
     $('guide').querySelector('p').textContent = c.tip;
     $('guide').querySelector('.tip').textContent = c.extra;
