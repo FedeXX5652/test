@@ -232,7 +232,7 @@ h1 {
 /* --- Zona principal de conversión (Bloque 30% + Lista abierta 60%) --- */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(300px, 370px) 1fr;
+  grid-template-columns: minmax(300px, 380px) 1fr;
   gap: clamp(20px, 4vw, 40px);
   align-items: start;
   margin-bottom: 36px;
@@ -265,7 +265,7 @@ label {
 
 input, select, button {
   font-family: inherit;
-  font-size: 16px; /* >=16px evita zoom automático en iOS Safari */
+  font-size: 16px;
   border-radius: 0;
   border: 1px solid var(--rule);
   background: var(--bg-60);
@@ -319,7 +319,6 @@ button {
   touch-action: manipulation;
 }
 
-/* Botón primario: 10% Mango */
 .btn-accent {
   background: var(--accent-10);
   color: var(--accent-ink);
@@ -578,7 +577,6 @@ button {
     gap: 22px;
   }
 
-  /* En pantallas medianas/chicas, monto y moneda conviven lado a lado para ahorrar altura */
   .input-slab {
     grid-template-columns: 1fr 124px;
     align-items: end;
@@ -598,8 +596,6 @@ button {
     border-top: 1px solid var(--rule);
   }
 
-  /* En mobile, la tira de cotizaciones se vuelve deslizable horizontalmente con snap
-     para no ocupar media pantalla vertical antes del conversor */
   .rates-strip {
     display: flex;
     overflow-x: auto;
@@ -613,7 +609,7 @@ button {
 
   .rate-cell,
   .skeleton-cell {
-    flex: 0 0 148px;
+    flex: 0 0 154px;
     scroll-snap-align: start;
     border-right: 1px solid var(--rule);
     border-bottom: none;
@@ -679,17 +675,18 @@ button {
       <div class="field">
         <label for="amount">Monto a convertir</label>
         <input
-          type="number"
+          type="text"
           id="amount"
           class="mono"
           value="0"
-          placeholder="0"
-          step="any"
+          placeholder="0,00"
           inputmode="decimal"
+          autocomplete="off"
           onfocus="selectAllAmount(this)"
           onclick="selectAllAmount(this)"
           onmouseup="preventDeselect(event)"
-          oninput="convertCurrency()"
+          oninput="handleAmountInput(this)"
+          onblur="finalizeAmountFormat(this)"
         >
       </div>
       <div class="field">
@@ -730,7 +727,7 @@ button {
             <label for="manual-currency">Cotización manual (por 1 USD)</label>
             <div class="form-inline">
               <select id="manual-currency"></select>
-              <input type="number" id="manual-rate" class="mono" placeholder="0.00" step="any" inputmode="decimal" onfocus="selectAllAmount(this)" onmouseup="preventDeselect(event)">
+              <input type="number" id="manual-rate" class="mono" placeholder="0,00" step="any" inputmode="decimal" onfocus="selectAllAmount(this)" onmouseup="preventDeselect(event)">
               <button class="btn-accent btn-sm" onclick="setManualRate()">Fijar</button>
               <button class="btn-ghost btn-sm" onclick="clearManualRate()">Quitar</button>
             </div>
@@ -800,6 +797,93 @@ let lastUpdate = null;
 let lastCacheUpdate = null;
 let isOffline = false;
 let sessionData = { config: null, cachedRates: null, lastCacheUpdate: null };
+
+/* ============================================================
+   Formateo y parseo con separador de miles (.) y decimal (,)
+   para el input del monto en vivo, preservando el cursor.
+   ============================================================ */
+function parseFormattedAmount(raw) {
+  if (typeof raw === 'number') return raw;
+  const str = String(raw || '').trim();
+  if (!str) return NaN;
+  const cleaned = str.replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '');
+  return parseFloat(cleaned);
+}
+
+function formatInputLive(rawValue, cursorPos) {
+  // Contamos cuántos caracteres significativos (dígitos o coma decimal) había antes del cursor
+  let sigBeforeCursor = 0;
+  for (let i = 0; i < cursorPos; i++) {
+    if (/[0-9,.]/.test(rawValue[i])) sigBeforeCursor++;
+  }
+
+  // Filtramos solo dígitos, comas y puntos
+  let cleaned = rawValue.replace(/[^0-9.,]/g, '');
+
+  // Si el usuario teclea un punto como separador decimal (muy común en teclados numéricos),
+  // y no hay coma previa, lo interpretamos como coma decimal si es el único o último separador
+  // con hasta 2 dígitos detrás.
+  const hasComma = cleaned.includes(',');
+  if (!hasComma && cleaned.includes('.')) {
+    const parts = cleaned.split('.');
+    // Si escribió algo como "1250.5" o "1250.50" o termina en ".", lo tratamos como decimal
+    if (parts.length === 2 && parts[1].length <= 2) {
+      cleaned = parts[0] + ',' + parts[1];
+    } else {
+      cleaned = parts.join('');
+    }
+  } else {
+    // Quitamos los puntos de miles existentes para reconstruirlos limpios
+    cleaned = cleaned.replace(/\./g, '');
+  }
+
+  // Permitimos solo la primera coma decimal
+  const commaIdx = cleaned.indexOf(',');
+  let intPart = commaIdx >= 0 ? cleaned.slice(0, commaIdx) : cleaned;
+  let decPart = commaIdx >= 0 ? cleaned.slice(commaIdx + 1).replace(/,/g, '').slice(0, 2) : null;
+
+  // Limpiamos ceros a la izquierda innecesarios (ej: "05" -> "5", pero "0" o "0,5" se mantienen)
+  intPart = intPart.replace(/^0+(?=\d)/, '');
+  if (intPart === '' && decPart !== null) intPart = '0';
+
+  // Insertamos puntos de miles cada 3 dígitos
+  const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const formatted = decPart !== null ? `${formattedInt},${decPart}` : formattedInt;
+
+  // Recalculamos nueva posición del cursor según caracteres significativos
+  let newCursor = 0;
+  let sigSeen = 0;
+  while (newCursor < formatted.length && sigSeen < sigBeforeCursor) {
+    if (/[0-9,]/.test(formatted[newCursor])) sigSeen++;
+    newCursor++;
+  }
+
+  return { formatted, newCursor };
+}
+
+function handleAmountInput(el) {
+  const cursor = el.selectionStart ?? el.value.length;
+  const { formatted, newCursor } = formatInputLive(el.value, cursor);
+  el.value = formatted;
+  try { el.setSelectionRange(newCursor, newCursor); } catch (_) {}
+  convertCurrency();
+}
+
+function finalizeAmountFormat(el) {
+  const val = parseFormattedAmount(el.value);
+  if (isNaN(val) || val === 0) {
+    el.value = '0';
+    convertCurrency();
+    return;
+  }
+  const rounded = Math.round((val + Number.EPSILON) * 100) / 100;
+  const hasDecimals = rounded % 1 !== 0;
+  el.value = new Intl.NumberFormat(LOCALE, {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: 2
+  }).format(rounded);
+  convertCurrency();
+}
 
 /* Selecciona todo el texto en mobile y desktop sin que mouseup/touch lo deshaga */
 function selectAllAmount(el) {
@@ -1014,7 +1098,9 @@ function simboloDe(currency, display) {
   return v;
 }
 
+/* Redondeo estricto a 2 decimales en todas las monedas convertidas y referencias */
 function formatCurrency(value, currency) {
+  const rounded = Math.round((Number(value) + Number.EPSILON) * 100) / 100;
   const principal = config.defaultCurrency;
   let display;
   if (currency === principal) {
@@ -1024,20 +1110,24 @@ function formatCurrency(value, currency) {
   }
   try {
     return new Intl.NumberFormat(LOCALE, {
-      style: 'currency', currency, currencyDisplay: display, maximumFractionDigits: 4
-    }).format(value);
+      style: 'currency',
+      currency,
+      currencyDisplay: display,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(rounded);
   } catch (_) {
     try {
-      return new Intl.NumberFormat(LOCALE, { style: 'currency', currency, maximumFractionDigits: 4 }).format(value);
+      return new Intl.NumberFormat(LOCALE, {
+        style: 'currency',
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(rounded);
     } catch (_) {
-      return currency + ' ' + Number(value).toFixed(2);
+      return currency + ' ' + rounded.toFixed(2).replace('.', ',');
     }
   }
-}
-
-function decimalesDe(currency) {
-  try { return new Intl.NumberFormat(LOCALE, { style: 'currency', currency }).resolvedOptions().maximumFractionDigits; }
-  catch (_) { return 2; }
 }
 
 function updateRatesDisplay(flash = false) {
@@ -1221,7 +1311,9 @@ function updateCurrencyList() {
     item.className = 'currency-pill' + (esDefault ? ' is-default' : '');
 
     const tasa = exchangeRates[cur]
-      ? '<span class="mono" style="color:var(--ink-muted)">' + Number(exchangeRates[cur]).toFixed(decimalesDe(cur) === 0 ? 0 : 4) + '</span>'
+      ? '<span class="mono" style="color:var(--ink-muted)">' +
+        new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(exchangeRates[cur]) +
+        '</span>'
       : '';
 
     item.innerHTML =
@@ -1243,7 +1335,7 @@ function updateCurrencyList() {
 
 function convertCurrency() {
   const rawVal = document.getElementById('amount').value;
-  const amount = parseFloat(rawVal);
+  const amount = parseFormattedAmount(rawVal);
   const from = document.getElementById('from-currency').value;
   const out = document.getElementById('conversion-results');
 
