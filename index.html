@@ -8,18 +8,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.json">
-<title>Conversor de monedas — Mesa de cambio</title>
+<!-- Favicon optimizado para escalas pequeñas (16x16 / 32x32 ICO) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23FDBE02'/%3E%3Cpath d='M12 23 H50 L39 12' fill='none' stroke='%23141000' stroke-width='7' stroke-linecap='square'/%3E%3Cpath d='M52 41 H14 L25 52' fill='none' stroke='%23141000' stroke-width='7' stroke-linecap='square'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23FDBE02'/%3E%3Crect x='36' y='36' width='440' height='440' fill='none' stroke='%23141000' stroke-width='12'/%3E%3Cpath d='M128 212 H364 L304 152' fill='none' stroke='%23141000' stroke-width='32' stroke-linecap='square'/%3E%3Cpath d='M384 328 H148 L208 388' fill='none' stroke='%23141000' stroke-width='32' stroke-linecap='square'/%3E%3Crect x='36' y='36' width='104' height='52' fill='%23141000'/%3E%3Ctext x='88' y='71' text-anchor='middle' font-family='monospace' font-weight='700' font-size='28' fill='%23FDBE02'%3EFX%3C/text%3E%3C/svg%3E">
+<title>FX · Conversor de monedas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* ============================================================
-   Sistema 60-30-10 · Dirección Swiss / Mesa de cambio dinámica
-   60% Base dominante:   --bg-60 (#F6F4EE / #12110E)
-   30% Superficie apoyo: --surface-30 (#EAE5D9 / #1E1C17)
-   10% Acento Mango:     --accent-10 (#FDBE02) solo en foco/CTA
-   ============================================================ */
-
 :root {
   --bg-60:          #F6F4EE;
   --ink:            #161512;
@@ -80,7 +76,6 @@ body {
   font-feature-settings: "tnum";
 }
 
-/* --- Animaciones con intención mecánica --- */
 @keyframes revealRow {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -125,15 +120,11 @@ header {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
   background: var(--accent-10);
-  color: var(--accent-ink);
-  font-family: "JetBrains Mono", monospace;
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: -0.04em;
+  border: 1px solid var(--ink);
 }
 
 h1 {
@@ -236,7 +227,7 @@ h1 {
 }
 .skeleton-bar.wide { width: 85%; height: 16px; margin-bottom: 0; }
 
-/* --- Nivel 3: Mesa de conversión (Bloque 30% + Lista abierta 60%) --- */
+/* --- Nivel 3: Mesa de conversión --- */
 .workspace {
   display: grid;
   grid-template-columns: minmax(310px, 390px) 1fr;
@@ -316,7 +307,6 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   color: var(--accent-10);
 }
 
-/* Barra táctil de operadores pegada al input de monto */
 .calc-toolbar {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -569,7 +559,7 @@ button {
 #refresh-icon { display: inline-block; }
 #refresh-icon.girando { animation: spinOnce 0.65s var(--ease-mech); }
 
-/* --- Nivel 4 & 5: Acordeones de Guía de bolsillo y Configuración --- */
+/* --- Acordeones (Niveles 4, 5 y 6) --- */
 .accordion-block {
   border-top: 2px solid var(--rule-strong);
   margin-top: -2px;
@@ -605,7 +595,53 @@ button {
 .accordion-drawer.expanded { grid-template-rows: 1fr; }
 .accordion-inner { overflow: hidden; }
 
-/* --- Guía de bolsillo (Regla mental + Chuleta tabular) --- */
+/* --- Nivel 4: Comparador de cobro en comercio + Recargo tarjeta (A + C) --- */
+.dcc-body {
+  padding: 20px 0 26px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dcc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.dcc-input-group {
+  display: grid;
+  grid-template-columns: 1fr 86px;
+  gap: 6px;
+}
+
+.dcc-verdict {
+  padding: 14px 16px;
+  background: var(--surface-30);
+  border-left: 3px solid var(--rule-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dcc-verdict.save-local {
+  border-left-color: var(--ok);
+}
+
+.dcc-verdict.save-card {
+  border-left-color: var(--accent-10);
+}
+
+.dcc-verdict-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.dcc-verdict-detail {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* --- Nivel 5: Guía rápida de bolsillo (Regla mnemotécnica + Chuleta) --- */
 .pocket-guide-body {
   padding: 20px 0 26px;
   border-bottom: 1px solid var(--rule);
@@ -636,11 +672,11 @@ button {
 .mental-rule-box {
   background: var(--surface-30);
   border-left: 3px solid var(--accent-10);
-  padding: 12px 16px;
+  padding: 14px 16px;
   margin-bottom: 18px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .mental-rule-title {
@@ -651,9 +687,14 @@ button {
   color: var(--ink-muted);
 }
 
-.mental-rule-text {
-  font-size: 15px;
-  font-weight: 600;
+.mental-rule-main {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.mental-rule-example {
+  font-size: 13px;
+  color: var(--ink-muted);
 }
 
 .cheat-grid {
@@ -684,7 +725,7 @@ button {
   font-weight: 600;
 }
 
-/* --- Configuración y Respaldo --- */
+/* --- Nivel 6: Configuración y Respaldo --- */
 .settings-body {
   padding: 20px 0;
   display: grid;
@@ -880,7 +921,12 @@ button {
   <!-- Nivel 1: Cabecera operativa -->
   <header>
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">FX</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10 22 H52 L40 10" stroke="#141000" stroke-width="7" stroke-linecap="square"/>
+          <path d="M54 42 H12 L24 54" stroke="#141000" stroke-width="7" stroke-linecap="square"/>
+        </svg>
+      </span>
       <h1>Conversor de monedas</h1>
     </div>
     <div class="header-meta">
@@ -951,10 +997,52 @@ button {
     </div>
   </main>
 
-  <!-- Nivel 4: Guía rápida de bolsillo -->
+  <!-- Nivel 4: Comparador de cobro en posnet / Recargo tarjeta (A + C) -->
+  <section class="accordion-block">
+    <button class="accordion-toggle" type="button" onclick="toggleSection('dcc')" aria-expanded="false" id="dcc-btn">
+      <span class="label-caps" style="color: var(--ink);">Comparador de pago con tarjeta · ¿Moneda local o USD?</span>
+      <span class="chevron" id="dcc-icon">&#9660;</span>
+    </button>
+
+    <div class="accordion-drawer" id="dcc-content">
+      <div class="accordion-inner">
+        <div class="dcc-body">
+          <div class="dcc-grid">
+            <div class="field">
+              <label for="dcc-local-amount">Importe en moneda local</label>
+              <div class="dcc-input-group">
+                <input type="number" id="dcc-local-amount" class="mono" placeholder="1500" step="any" inputmode="decimal" oninput="evaluateDcc()">
+                <select id="dcc-local-cur" onchange="evaluateDcc()"></select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="dcc-offer-amount">Oferta del comercio / POS</label>
+              <div class="dcc-input-group">
+                <input type="number" id="dcc-offer-amount" class="mono" placeholder="88,00" step="any" inputmode="decimal" oninput="evaluateDcc()">
+                <select id="dcc-offer-cur" onchange="evaluateDcc()"></select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="dcc-card-fee">Recargo de tu tarjeta (%)</label>
+              <input type="number" id="dcc-card-fee" class="mono" value="0" step="0.5" inputmode="decimal" oninput="saveCardFeeAndEvaluate()">
+            </div>
+          </div>
+
+          <div class="dcc-verdict" id="dcc-verdict">
+            <span class="dcc-verdict-title" id="dcc-verdict-title">Ingresá ambos montos del posnet para comparar</span>
+            <span class="dcc-verdict-detail" id="dcc-verdict-detail">Detecta si el comercio te aplica un tipo de cambio desfavorabe frente a tu tarjeta.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Nivel 5: Guía rápida de bolsillo (Regla mnemotécnica + Chuleta) -->
   <section class="accordion-block">
     <button class="accordion-toggle" type="button" onclick="toggleSection('pocket')" aria-expanded="false" id="pocket-btn">
-      <span class="label-caps" style="color: var(--ink);">Guía rápida de bolsillo · Regla mental y montos redondos</span>
+      <span class="label-caps" style="color: var(--ink);">Guía rápida de bolsillo · Truco mental y montos redondos</span>
       <span class="chevron" id="pocket-icon">&#9660;</span>
     </button>
 
@@ -971,8 +1059,9 @@ button {
           </div>
 
           <div class="mental-rule-box">
-            <span class="mental-rule-title">Regla de cálculo mental en la calle</span>
-            <span class="mental-rule-text mono" id="mental-rule-text">Calculando referencia...</span>
+            <span class="mental-rule-title">Atajo mnemotécnico en la calle</span>
+            <span class="mental-rule-main" id="mental-rule-main">Calculando atajo...</span>
+            <span class="mental-rule-example mono" id="mental-rule-example"></span>
           </div>
 
           <div class="cheat-grid" id="cheat-grid"></div>
@@ -981,7 +1070,7 @@ button {
     </div>
   </section>
 
-  <!-- Nivel 5: Configuración y respaldo offline -->
+  <!-- Nivel 6: Configuración y respaldo offline -->
   <section class="accordion-block">
     <button class="accordion-toggle" type="button" onclick="toggleSection('settings')" aria-expanded="false" id="settings-btn">
       <span class="label-caps" style="color: var(--ink);">Configuración de divisas, cotización manual y respaldo</span>
@@ -1078,8 +1167,10 @@ let config = {
   previousCurrency: 'ARS',
   displayMode: 'all',
   customPairs: [],
-  settingsExpanded: false,
-  pocketExpanded: false
+  cardFeePercent: 0,
+  dccExpanded: false,
+  pocketExpanded: false,
+  settingsExpanded: false
 };
 
 let exchangeRates = {};
@@ -1195,7 +1286,6 @@ function insertOperator(op) {
   const start = el.selectionStart ?? el.value.length;
   const end = el.selectionEnd ?? el.value.length;
 
-  // Si todo estaba seleccionado (ej. al entrar al campo con '0'), conservamos el valor en lugar de borrarlo
   const isFullSelection = start === 0 && end === el.value.length && el.value.length > 0;
   const baseBefore = isFullSelection ? el.value.trimEnd() : el.value.slice(0, start).trimEnd();
   const baseAfter = isFullSelection ? '' : el.value.slice(end).trimStart();
@@ -1373,6 +1463,7 @@ function importBackup(event) {
       updateRatesDisplay(true);
       convertCurrency();
       updatePocketGuide();
+      evaluateDcc();
       showStatus('Configuración y tasas restauradas');
     } catch (_) {
       showStatus('El archivo seleccionado no es un respaldo válido');
@@ -1414,7 +1505,7 @@ function init() {
   updateCurrencyList();
   updateDisplayModeUI();
 
-  ['pocket', 'settings'].forEach(sec => {
+  ['dcc', 'pocket', 'settings'].forEach(sec => {
     if (config[sec + 'Expanded']) {
       document.getElementById(sec + '-content').classList.add('expanded');
       document.getElementById(sec + '-icon').classList.add('expanded');
@@ -1424,7 +1515,9 @@ function init() {
 
   currentOriginCurrency = config.defaultCurrency || 'USD';
   document.getElementById('from-currency').value = currentOriginCurrency;
+  document.getElementById('dcc-card-fee').value = config.cardFeePercent || 0;
   initPocketCurrencies();
+  initDccCurrencies();
 
   if (Object.keys(cachedRates).length > 0) {
     loadCachedRates();
@@ -1439,6 +1532,7 @@ function init() {
   amountInput.value = '0';
   convertCurrency();
   updatePocketGuide();
+  evaluateDcc();
 
   window.addEventListener('online', handleOnline);
   window.addEventListener('offline', handleOffline);
@@ -1505,6 +1599,7 @@ async function fetchExchangeRates(highlightUpdate = false) {
     updateCurrencyList();
     convertCurrency();
     updatePocketGuide();
+    evaluateDcc();
     updateConnectionStatus('online');
     if (highlightUpdate) showStatus('Cotizaciones actualizadas');
   } catch (error) {
@@ -1531,6 +1626,7 @@ function loadCachedRates() {
   updateRatesDisplay();
   convertCurrency();
   updatePocketGuide();
+  evaluateDcc();
 }
 
 function updateConnectionStatus(status) {
@@ -1784,7 +1880,78 @@ function appendResultRow(sourceAmount, sourceCur, targetAmount, targetCur, conta
 }
 
 /* ============================================================
-   Guía rápida de bolsillo (Chuleta + Regla de cálculo mental)
+   Nivel 4: Comparador de pago con tarjeta / Posnet (A + C)
+   ============================================================ */
+function initDccCurrencies() {
+  const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active).sort();
+  const localSel = document.getElementById('dcc-local-cur');
+  const offerSel = document.getElementById('dcc-offer-cur');
+
+  localSel.innerHTML = '';
+  offerSel.innerHTML = '';
+  activas.forEach(cur => {
+    localSel.add(new Option(cur, cur));
+    offerSel.add(new Option(cur, cur));
+  });
+
+  const secondary = activas.find(c => c !== config.defaultCurrency) || 'USD';
+  localSel.value = secondary;
+  offerSel.value = config.defaultCurrency;
+}
+
+function saveCardFeeAndEvaluate() {
+  const fee = parseFloat(document.getElementById('dcc-card-fee').value);
+  config.cardFeePercent = isNaN(fee) ? 0 : fee;
+  saveConfig();
+  evaluateDcc();
+}
+
+function evaluateDcc() {
+  const localAmount = parseFloat(document.getElementById('dcc-local-amount').value);
+  const offerAmount = parseFloat(document.getElementById('dcc-offer-amount').value);
+  const localCur = document.getElementById('dcc-local-cur').value;
+  const offerCur = document.getElementById('dcc-offer-cur').value;
+  const feePct = parseFloat(document.getElementById('dcc-card-fee').value) || 0;
+
+  const box = document.getElementById('dcc-verdict');
+  const title = document.getElementById('dcc-verdict-title');
+  const detail = document.getElementById('dcc-verdict-detail');
+
+  box.classList.remove('save-local', 'save-card');
+
+  if (isNaN(localAmount) || localAmount <= 0 || isNaN(offerAmount) || offerAmount <= 0 || !localCur || !offerCur) {
+    title.textContent = 'Ingresá ambos montos del posnet para comparar';
+    detail.textContent = 'Detecta si el comercio te aplica un tipo de cambio desfavorable frente a tu tarjeta.';
+    return;
+  }
+
+  const baseConverted = convertRate(localAmount, localCur, offerCur);
+  if (isNaN(baseConverted) || baseConverted <= 0) {
+    title.textContent = 'Sin cotizaciones disponibles para ese par';
+    detail.textContent = '';
+    return;
+  }
+
+  const realCardCost = baseConverted * (1 + feePct / 100);
+  const diff = offerAmount - realCardCost;
+  const diffPct = (Math.abs(diff) / realCardCost) * 100;
+
+  if (diff > 0.01) {
+    box.classList.add('save-local');
+    title.textContent = `Pagá en ${localCur} · Te ahorrás ${formatCurrency(diff, offerCur)} (${diffPct.toFixed(1).replace('.', ',')}%)`;
+    detail.textContent = `Con tu tarjeta (+${feePct}% recargo) pagás ${formatCurrency(realCardCost, offerCur)} vs. ${formatCurrency(offerAmount, offerCur)} que cobra el comercio.`;
+  } else if (diff < -0.01) {
+    box.classList.add('save-card');
+    title.textContent = `Pagá en ${offerCur} · El comercio cobra ${formatCurrency(Math.abs(diff), offerCur)} menos`;
+    detail.textContent = `El cambio directo del comercio (${formatCurrency(offerAmount, offerCur)}) supera a tu tarjeta con ${feePct}% de recargo (${formatCurrency(realCardCost, offerCur)}).`;
+  } else {
+    title.textContent = 'Ambos cobros son prácticamente idénticos';
+    detail.textContent = `Costo estimado: ${formatCurrency(realCardCost, offerCur)}.`;
+  }
+}
+
+/* ============================================================
+   Nivel 5: Guía rápida de bolsillo (Atajo mnemotécnico + Chuleta)
    ============================================================ */
 function initPocketCurrencies() {
   const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active).sort();
@@ -1813,33 +1980,97 @@ function swapPocketCurrencies() {
 }
 
 function buildMentalRule(from, to, rate) {
-  if (!rate || isNaN(rate)) return 'Sin tasas cargadas para calcular una regla.';
-
-  if (rate >= 1) {
-    const rounded = rate >= 20 ? Math.round(rate) : Number(rate.toFixed(1));
-    return `1 ${from} ≈ ${formatPlainTwoDecimals(rate)} ${to} · Multiplicá por ${rounded.toLocaleString(LOCALE)} para estimar rápido.`;
-  } else {
-    const inverse = 1 / rate;
-    const roundedInv = inverse >= 20 ? Math.round(inverse) : Number(inverse.toFixed(1));
-    const per100 = formatCurrency(rate * 100, to);
-    return `100 ${from} ≈ ${per100} · Dividí por ${roundedInv.toLocaleString(LOCALE)} para estimar en ${to}.`;
+  if (!rate || isNaN(rate)) {
+    return { main: 'Sin tasas cargadas para calcular un atajo.', example: '' };
   }
+
+  const candidates = [
+    { factor: 1,      label: 'dejalo igual (1 a 1)' },
+    { factor: 2,      label: 'multiplicá por 2' },
+    { factor: 3,      label: 'multiplicá por 3' },
+    { factor: 4,      label: 'multiplicá por 4' },
+    { factor: 5,      label: 'multiplicá por 5' },
+    { factor: 10,     label: 'agregale un 0 (× 10)' },
+    { factor: 20,     label: 'multiplicá por 2 y agregale un 0' },
+    { factor: 50,     label: 'agregale dos 0 y dividí por 2' },
+    { factor: 100,    label: 'agregale dos 0 (× 100)' },
+    { factor: 200,    label: 'multiplicá por 2 y agregale dos 0' },
+    { factor: 500,    label: 'agregale tres 0 y dividí por 2' },
+    { factor: 1000,   label: 'agregale tres 0 (× 1.000)' },
+    { factor: 0.5,    label: 'calculá la mitad (÷ 2)' },
+    { factor: 0.25,   label: 'dividí por 4 (mitad de la mitad)' },
+    { factor: 0.2,    label: 'dividí por 5 (multiplicá por 2 y quitá un 0)' },
+    { factor: 0.1,    label: 'quitale un 0 (÷ 10)' },
+    { factor: 0.05,   label: 'quitale un 0 y calculá la mitad (÷ 20)' },
+    { factor: 0.025,  label: 'quitale dos 0 y multiplicá por 2,5 (÷ 40)' },
+    { factor: 0.02,   label: 'quitale dos 0 y multiplicá por 2 (÷ 50)' },
+    { factor: 0.01,   label: 'quitale dos 0 (÷ 100)' },
+    { factor: 0.005,  label: 'quitale tres 0 y multiplicá por 5 (÷ 200)' },
+    { factor: 0.002,  label: 'quitale tres 0 y multiplicá por 2 (÷ 500)' },
+    { factor: 0.001,  label: 'quitale tres 0 (÷ 1.000)' },
+    { factor: 0.0005, label: 'quitale cuatro 0 y multiplicá por 5 (÷ 2.000)' },
+    { factor: 0.0001, label: 'quitale cuatro 0 (÷ 10.000)' }
+  ];
+
+  const adjustments = [
+    { pct: 0,   text: '' },
+    { pct: 5,   text: ' y sumale un 5% (mitad del 10%)' },
+    { pct: -5,  text: ' y restale un 5% (mitad del 10%)' },
+    { pct: 10,  text: ' y sumale un 10%' },
+    { pct: -10, text: ' y restale un 10%' },
+    { pct: 15,  text: ' y sumale un 15% (10% + mitad)' },
+    { pct: -15, text: ' y restale un 15% (10% + mitad)' },
+    { pct: 20,  text: ' y sumale un 20% (doble del 10%)' },
+    { pct: -20, text: ' y restale un 20% (doble del 10%)' },
+    { pct: 25,  text: ' y sumale un cuarto (+25%)' },
+    { pct: -25, text: ' y restale un cuarto (−25%)' },
+    { pct: 30,  text: ' y sumale un 30%' },
+    { pct: -30, text: ' y restale un 30%' }
+  ];
+
+  let best = null;
+
+  for (const cand of candidates) {
+    for (const adj of adjustments) {
+      const approx = cand.factor * (1 + adj.pct / 100);
+      const relError = Math.abs(approx - rate) / rate;
+      const complexityPenalty = adj.pct === 0 ? 0 : 0.012;
+      const score = relError + complexityPenalty;
+
+      if (!best || score < best.score) {
+        best = { cand, adj, approx, relError, score };
+      }
+    }
+  }
+
+  const sampleBase = rate < 0.01 ? 10000 : rate < 0.2 ? 1000 : 100;
+  const approxSample = sampleBase * best.approx;
+  const exactSample = sampleBase * rate;
+  const errorPct = (best.relError * 100).toFixed(1).replace('.', ',');
+
+  const main = best.cand.label.charAt(0).toUpperCase() + best.cand.label.slice(1) + best.adj.text + '.';
+  const example = `Ej: ${sampleBase.toLocaleString(LOCALE)} ${from} ≈ ${formatPlainTwoDecimals(approxSample)} ${to} (exacto: ${formatPlainTwoDecimals(exactSample)} · margen ${errorPct}%)`;
+  return { main, example };
 }
 
 function updatePocketGuide() {
   const from = document.getElementById('pocket-from').value;
   const to = document.getElementById('pocket-to').value;
-  const ruleEl = document.getElementById('mental-rule-text');
+  const mainEl = document.getElementById('mental-rule-main');
+  const exEl = document.getElementById('mental-rule-example');
   const grid = document.getElementById('cheat-grid');
 
   if (!from || !to || !exchangeRates[from] || !exchangeRates[to]) {
-    ruleEl.textContent = 'Esperando cotizaciones...';
+    mainEl.textContent = 'Esperando cotizaciones...';
+    exEl.textContent = '';
     grid.innerHTML = '';
     return;
   }
 
   const unitRate = convertRate(1, from, to);
-  ruleEl.textContent = buildMentalRule(from, to, unitRate);
+  const rule = buildMentalRule(from, to, unitRate);
+  mainEl.textContent = rule.main;
+  exEl.textContent = rule.example;
 
   const steps = unitRate < 0.02
     ? [100, 500, 1000, 5000, 10000, 50000]
@@ -1888,7 +2119,7 @@ function removeCurrency(cur) {
     currentOriginCurrency = config.defaultCurrency;
   }
   saveConfig(); updateAllSelects(); updateCurrencyList(); updateCustomPairsList();
-  updateRatesDisplay(); convertCurrency(); updatePocketGuide();
+  updateRatesDisplay(); convertCurrency(); updatePocketGuide(); evaluateDcc();
   showStatus(cur + ' quitada');
 }
 
@@ -1899,7 +2130,7 @@ function setManualRate() {
   config.currencies[cur].manualRate = rate;
   exchangeRates[cur] = rate;
   cachedRates[cur] = rate;
-  saveConfig(); updateRatesDisplay(true); convertCurrency(); updateCurrencyList(); updatePocketGuide();
+  saveConfig(); updateRatesDisplay(true); convertCurrency(); updateCurrencyList(); updatePocketGuide(); evaluateDcc();
   showStatus('Cotización manual fijada para ' + cur);
   document.getElementById('manual-rate').value = '';
 }
@@ -1914,6 +2145,7 @@ function clearManualRate() {
     updateRatesDisplay(true);
     convertCurrency();
     updatePocketGuide();
+    evaluateDcc();
   }
   saveConfig(); updateCurrencyList();
   showStatus('Cotización manual quitada de ' + cur);
@@ -1930,6 +2162,7 @@ function setDefaultCurrency() {
   saveConfig(); updateCurrencyList(); updateRatesDisplay();
   setOriginCurrency(nuevo);
   updatePocketGuide();
+  evaluateDcc();
   showStatus('Moneda principal: ' + nuevo);
 }
 
@@ -1989,6 +2222,7 @@ function updateAllSelects() {
   updateManualCurrencySelect();
   updatePairSelects();
   initPocketCurrencies();
+  initDccCurrencies();
 }
 
 function updateCurrencySelects() {
