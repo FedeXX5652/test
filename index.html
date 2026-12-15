@@ -8,7 +8,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.json">
-<!-- Favicon optimizado para escalas pequeñas (16x16 / 32x32 ICO) -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23FDBE02'/%3E%3Cpath d='M12 23 H50 L39 12' fill='none' stroke='%23141000' stroke-width='7' stroke-linecap='square'/%3E%3Cpath d='M52 41 H14 L25 52' fill='none' stroke='%23141000' stroke-width='7' stroke-linecap='square'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23FDBE02'/%3E%3Crect x='36' y='36' width='440' height='440' fill='none' stroke='%23141000' stroke-width='12'/%3E%3Cpath d='M128 212 H364 L304 152' fill='none' stroke='%23141000' stroke-width='32' stroke-linecap='square'/%3E%3Cpath d='M384 328 H148 L208 388' fill='none' stroke='%23141000' stroke-width='32' stroke-linecap='square'/%3E%3Crect x='36' y='36' width='104' height='52' fill='%23141000'/%3E%3Ctext x='88' y='71' text-anchor='middle' font-family='monospace' font-weight='700' font-size='28' fill='%23FDBE02'%3EFX%3C/text%3E%3C/svg%3E">
 <title>FX · Conversor de monedas</title>
@@ -62,7 +61,7 @@ body {
   font-size: 15px;
   line-height: 1.45;
   margin: 0;
-  padding: clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px) calc(64px + env(safe-area-inset-bottom));
+  padding: clamp(14px, 3vw, 32px) clamp(14px, 3vw, 24px) calc(64px + env(safe-area-inset-bottom));
   background: var(--bg-60);
   color: var(--ink);
   min-height: 100vh;
@@ -103,10 +102,10 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 14px;
+  gap: 10px;
+  padding-bottom: 12px;
   border-bottom: 2px solid var(--rule-strong);
-  margin-bottom: clamp(16px, 3vw, 26px);
+  margin-bottom: clamp(14px, 3vw, 26px);
   flex-wrap: wrap;
 }
 
@@ -120,15 +119,15 @@ header {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   background: var(--accent-10);
   border: 1px solid var(--ink);
 }
 
 h1 {
-  font-size: clamp(18px, 2.5vw, 22px);
+  font-size: clamp(17px, 2.5vw, 22px);
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
@@ -137,7 +136,7 @@ h1 {
 .header-meta {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   font-size: 12px;
   color: var(--ink-muted);
   margin-left: auto;
@@ -145,7 +144,7 @@ h1 {
 
 /* --- Nivel 2: Tira de cotizaciones --- */
 .ticker-strip {
-  margin-bottom: clamp(20px, 3.5vw, 30px);
+  margin-bottom: clamp(18px, 3.5vw, 30px);
 }
 
 .strip-head {
@@ -153,7 +152,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  gap: 12px;
+  gap: 8px;
 }
 
 .label-caps {
@@ -166,13 +165,13 @@ h1 {
 
 .rates-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
 }
 
 .rate-cell {
-  padding: 12px 14px;
+  padding: 10px 12px;
   border-right: 1px solid var(--rule);
   transition: background-color 0.2s var(--ease-mech);
   animation: revealRow 0.28s var(--ease-snap) both;
@@ -193,7 +192,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .rate-cell .valor {
@@ -214,8 +213,8 @@ h1 {
 }
 
 .skeleton-cell {
-  height: 62px;
-  padding: 12px 14px;
+  height: 58px;
+  padding: 10px 12px;
   border-right: 1px solid var(--rule);
 }
 .skeleton-bar {
@@ -230,19 +229,19 @@ h1 {
 /* --- Nivel 3: Mesa de conversión --- */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(310px, 390px) 1fr;
-  gap: clamp(20px, 4vw, 40px);
+  grid-template-columns: minmax(300px, 380px) 1fr;
+  gap: clamp(18px, 4vw, 40px);
   align-items: start;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 }
 
 .input-slab {
   background: var(--surface-30);
-  padding: clamp(16px, 2.5vw, 24px);
+  padding: clamp(14px, 2.5vw, 24px);
   border-top: 3px solid var(--accent-10);
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
+  gap: 14px;
 }
 
 .field {
@@ -269,6 +268,8 @@ input, select, button {
   color: var(--ink);
   padding: 10px 12px;
   min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
   transition: border-color 0.16s var(--ease-mech), background-color 0.16s var(--ease-mech), transform 0.12s var(--ease-mech);
 }
 
@@ -282,17 +283,18 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 .amount-unit {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 #amount {
-  font-size: clamp(23px, 3.8vw, 29px);
+  font-size: clamp(22px, 4vw, 28px);
   font-weight: 600;
-  padding: 12px 14px;
-  min-height: 54px;
+  padding: 10px 12px;
+  min-height: 50px;
   width: 100%;
   border: 1px solid var(--ink);
   background: var(--bg-60);
-  transition: background-color 0.18s var(--ease-mech), transform 0.18s var(--ease-snap);
+  transition: background-color 0.18s var(--ease-mech);
 }
 
 #amount:focus {
@@ -316,7 +318,7 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 }
 
 .calc-toolbar button {
-  min-height: 40px;
+  min-height: 38px;
   padding: 0;
   border: none;
   border-right: 1px solid var(--rule);
@@ -330,40 +332,27 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   justify-content: center;
 }
 
-.calc-toolbar button:hover {
-  background: var(--surface-30);
-}
-
-.calc-toolbar button:active {
-  background: var(--surface-hover);
-}
-
+.calc-toolbar button:hover { background: var(--surface-30); }
+.calc-toolbar button:active { background: var(--surface-hover); }
 .calc-toolbar button:last-child {
   border-right: none;
   background: var(--accent-10);
   color: var(--accent-ink);
 }
 
-.calc-toolbar button:last-child:hover {
-  filter: brightness(0.96);
-}
-
 .calc-preview {
   font-size: 12px;
   color: var(--ink-muted);
-  min-height: 18px;
+  min-height: 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 2px;
 }
-.calc-preview strong {
-  color: var(--ink);
-}
+.calc-preview strong { color: var(--ink); }
 
 .currency-control-row {
   display: grid;
-  grid-template-columns: 1fr 46px;
+  grid-template-columns: minmax(0, 1fr) 44px;
   gap: 8px;
 }
 
@@ -434,14 +423,12 @@ button {
 
 .btn-sm {
   font-size: 13px;
-  padding: 6px 12px;
-  min-height: 38px;
+  padding: 6px 10px;
+  min-height: 36px;
 }
 
 /* --- Lista de equivalencias --- */
-.results-pane {
-  min-width: 0;
-}
+.results-pane { min-width: 0; }
 
 .results-header {
   display: flex;
@@ -456,8 +443,8 @@ button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 36px;
   align-items: center;
-  gap: 10px;
-  padding: 12px 6px;
+  gap: 8px;
+  padding: 11px 4px;
   border-bottom: 1px solid var(--rule);
   transition: background-color 0.18s var(--ease-mech), padding-left 0.18s var(--ease-snap);
   animation: revealRow 0.24s var(--ease-snap) both;
@@ -465,14 +452,14 @@ button {
 
 .conversion-row:hover {
   background: var(--surface-30);
-  padding-left: 12px;
+  padding-left: 10px;
 }
 
 .conversion-copy-area {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   grid-column: 1 / 3;
   cursor: pointer;
   min-width: 0;
@@ -495,7 +482,7 @@ button {
 }
 
 .conversion-to {
-  font-size: clamp(18px, 2.6vw, 21px);
+  font-size: clamp(17px, 2.8vw, 21px);
   font-weight: 600;
   text-align: right;
 }
@@ -530,7 +517,7 @@ button {
 }
 
 .empty-state {
-  padding: 28px 0;
+  padding: 24px 0;
   color: var(--ink-muted);
   font-size: 14px;
   border-bottom: 1px solid var(--rule);
@@ -559,7 +546,7 @@ button {
 #refresh-icon { display: inline-block; }
 #refresh-icon.girando { animation: spinOnce 0.65s var(--ease-mech); }
 
-/* --- Acordeones (Niveles 4, 5 y 6) --- */
+/* --- Acordeones con titulares cortos y subtítulo gris al expandir --- */
 .accordion-block {
   border-top: 2px solid var(--rule-strong);
   margin-top: -2px;
@@ -571,18 +558,34 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 0;
+  padding: 15px 0;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--rule);
   text-align: left;
-  min-height: 52px;
+  min-height: 50px;
 }
 .accordion-toggle:hover { color: var(--ink-muted); }
+
+.accordion-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.section-subtitle {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
 
 .chevron {
   font-family: "JetBrains Mono", monospace;
   font-size: 13px;
+  flex-shrink: 0;
   transition: transform 0.22s var(--ease-snap);
 }
 .chevron.expanded { transform: rotate(180deg); }
@@ -595,23 +598,59 @@ button {
 .accordion-drawer.expanded { grid-template-rows: 1fr; }
 .accordion-inner { overflow: hidden; }
 
-/* --- Nivel 4: Comparador de cobro en comercio + Recargo tarjeta (A + C) --- */
+/* --- Nivel 4: Comparador de pago con tarjeta --- */
 .dcc-body {
-  padding: 20px 0 26px;
+  padding: 16px 0 24px;
   border-bottom: 1px solid var(--rule);
 }
 
 .dcc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   margin-bottom: 16px;
 }
 
-.dcc-input-group {
+.dcc-local-box {
   display: grid;
-  grid-template-columns: 1fr 86px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border: 1px solid var(--rule);
+  background: var(--bg-60);
+}
+.dcc-local-box:focus-within {
+  border-color: var(--ink);
+}
+.dcc-local-box input {
+  border: none;
+  background: transparent;
+  width: 100%;
+}
+.dcc-local-box input:focus-visible {
+  outline: none;
+}
+.dcc-cur-badge {
+  padding: 0 12px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  border-left: 1px solid var(--rule);
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+}
+
+.dcc-offer-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
   gap: 6px;
+}
+
+.dcc-offer-group input,
+.dcc-offer-group select {
+  width: 100%;
+  padding: 10px 8px;
 }
 
 .dcc-verdict {
@@ -623,13 +662,8 @@ button {
   gap: 4px;
 }
 
-.dcc-verdict.save-local {
-  border-left-color: var(--ok);
-}
-
-.dcc-verdict.save-card {
-  border-left-color: var(--accent-10);
-}
+.dcc-verdict.save-local { border-left-color: var(--ok); }
+.dcc-verdict.save-offer { border-left-color: var(--accent-10); }
 
 .dcc-verdict-title {
   font-size: 15px;
@@ -641,9 +675,9 @@ button {
   color: var(--ink-muted);
 }
 
-/* --- Nivel 5: Guía rápida de bolsillo (Regla mnemotécnica + Chuleta) --- */
+/* --- Nivel 5: Guía rápida de bolsillo --- */
 .pocket-guide-body {
-  padding: 20px 0 26px;
+  padding: 16px 0 24px;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -651,9 +685,9 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .pocket-pair-selects {
@@ -672,11 +706,11 @@ button {
 .mental-rule-box {
   background: var(--surface-30);
   border-left: 3px solid var(--accent-10);
-  padding: 14px 16px;
-  margin-bottom: 18px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .mental-rule-title {
@@ -688,18 +722,18 @@ button {
 }
 
 .mental-rule-main {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .mental-rule-example {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
 .cheat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
   border-top: 1px solid var(--rule);
   border-left: 1px solid var(--rule);
 }
@@ -708,29 +742,23 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 10px 14px;
+  padding: 10px 12px;
   border-right: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
   transition: background-color 0.15s var(--ease-mech);
 }
-.cheat-cell:hover {
-  background: var(--surface-30);
-}
-.cheat-cell span:first-child {
-  color: var(--ink-muted);
-}
-.cheat-cell span:last-child {
-  font-weight: 600;
-}
+.cheat-cell:hover { background: var(--surface-30); }
+.cheat-cell span:first-child { color: var(--ink-muted); }
+.cheat-cell span:last-child { font-weight: 600; }
 
 /* --- Nivel 6: Configuración y Respaldo --- */
 .settings-body {
-  padding: 20px 0;
+  padding: 16px 0 20px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -741,12 +769,12 @@ button {
 }
 .form-inline > input,
 .form-inline > select {
-  flex: 1 1 95px;
+  flex: 1 1 90px;
   min-width: 0;
 }
 
 .active-currencies {
-  padding: 18px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -754,7 +782,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .currency-pill {
@@ -762,7 +790,7 @@ button {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  min-height: 40px;
+  min-height: 38px;
   border: 1px solid var(--rule);
   background: var(--bg-60);
   font-size: 13px;
@@ -804,7 +832,7 @@ button {
 }
 
 .backup-bar {
-  padding: 18px 0 8px;
+  padding: 16px 0 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -841,26 +869,21 @@ button {
 }
 
 /* ============================================================
-   Adaptación dinámica Mobile vs Tablet vs Desktop
+   Adaptación Mobile & Tablet
    ============================================================ */
 @media (max-width: 820px) {
   .workspace {
     grid-template-columns: 1fr;
-    gap: 22px;
+    gap: 20px;
   }
 
-  .input-slab {
-    grid-template-columns: 1fr 154px;
-    align-items: start;
+  .dcc-grid {
+    grid-template-columns: 1fr;
     gap: 12px;
   }
 }
 
 @media (max-width: 600px) {
-  header {
-    align-items: center;
-  }
-
   .header-meta {
     width: 100%;
     justify-content: space-between;
@@ -875,23 +898,25 @@ button {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
-  .rates-strip::-webkit-scrollbar {
-    display: none;
-  }
+  .rates-strip::-webkit-scrollbar { display: none; }
 
   .rate-cell,
   .skeleton-cell {
-    flex: 0 0 154px;
+    flex: 0 0 146px;
     scroll-snap-align: start;
     border-right: 1px solid var(--rule);
     border-bottom: none;
   }
 
   .conversion-row {
-    padding: 12px 2px;
+    padding: 11px 0;
   }
   .conversion-row:hover {
-    padding-left: 4px;
+    padding-left: 0;
+  }
+
+  .cheat-grid {
+    grid-template-columns: 1fr 1fr;
   }
 
   .toast {
@@ -900,8 +925,8 @@ button {
   }
 }
 
-@media (max-width: 460px) {
-  .input-slab {
+@media (max-width: 380px) {
+  .cheat-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -922,7 +947,7 @@ button {
   <header>
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg width="18" height="18" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M10 22 H52 L40 10" stroke="#141000" stroke-width="7" stroke-linecap="square"/>
           <path d="M54 42 H12 L24 54" stroke="#141000" stroke-width="7" stroke-linecap="square"/>
         </svg>
@@ -941,7 +966,7 @@ button {
   <!-- Nivel 2: Tira de cotizaciones -->
   <section class="ticker-strip" aria-label="Cotizaciones de referencia">
     <div class="strip-head">
-      <span class="label-caps">Referencia · Base 1 USD (tocá para usar como origen)</span>
+      <span class="label-caps">Referencia · Base 1 USD</span>
       <span class="label-caps" id="scroll-hint" style="display:none;">Deslizá &rarr;</span>
     </div>
     <div id="rates-grid" class="rates-strip"></div>
@@ -990,35 +1015,39 @@ button {
 
     <div class="results-pane">
       <div class="results-header">
-        <span class="label-caps">Equivalencias (tocá un monto para copiar)</span>
+        <span class="label-caps">Equivalencias · Tocá para copiar</span>
         <span class="label-caps" id="active-base-label">Origen USD</span>
       </div>
       <div id="conversion-results"></div>
     </div>
   </main>
 
-  <!-- Nivel 4: Comparador de cobro en posnet / Recargo tarjeta (A + C) -->
+  <!-- Nivel 4: Comparador de cobro con tarjeta -->
   <section class="accordion-block">
     <button class="accordion-toggle" type="button" onclick="toggleSection('dcc')" aria-expanded="false" id="dcc-btn">
-      <span class="label-caps" style="color: var(--ink);">Comparador de pago con tarjeta · ¿Moneda local o USD?</span>
+      <span class="accordion-title">Comparador de pago con tarjeta</span>
       <span class="chevron" id="dcc-icon">&#9660;</span>
     </button>
 
     <div class="accordion-drawer" id="dcc-content">
       <div class="accordion-inner">
         <div class="dcc-body">
+          <p class="section-subtitle">
+            Compará si te conviene pagar en la moneda local del comercio (<strong id="dcc-subtitle-cur" class="mono">USD</strong>) dejando que convierta tu tarjeta, o aceptar el monto convertido que te ofrece el posnet.
+          </p>
+
           <div class="dcc-grid">
             <div class="field">
               <label for="dcc-local-amount">Importe en moneda local</label>
-              <div class="dcc-input-group">
+              <div class="dcc-local-box">
                 <input type="number" id="dcc-local-amount" class="mono" placeholder="1500" step="any" inputmode="decimal" oninput="evaluateDcc()">
-                <select id="dcc-local-cur" onchange="evaluateDcc()"></select>
+                <span class="dcc-cur-badge" id="dcc-local-badge">USD</span>
               </div>
             </div>
 
             <div class="field">
               <label for="dcc-offer-amount">Oferta del comercio / POS</label>
-              <div class="dcc-input-group">
+              <div class="dcc-offer-group">
                 <input type="number" id="dcc-offer-amount" class="mono" placeholder="88,00" step="any" inputmode="decimal" oninput="evaluateDcc()">
                 <select id="dcc-offer-cur" onchange="evaluateDcc()"></select>
               </div>
@@ -1031,26 +1060,30 @@ button {
           </div>
 
           <div class="dcc-verdict" id="dcc-verdict">
-            <span class="dcc-verdict-title" id="dcc-verdict-title">Ingresá ambos montos del posnet para comparar</span>
-            <span class="dcc-verdict-detail" id="dcc-verdict-detail">Detecta si el comercio te aplica un tipo de cambio desfavorabe frente a tu tarjeta.</span>
+            <span class="dcc-verdict-title" id="dcc-verdict-title">Ingresá el importe local y la oferta del posnet</span>
+            <span class="dcc-verdict-detail" id="dcc-verdict-detail">El recargo porcentual se suma al pago en moneda local para reflejar el costo real de tu tarjeta.</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Nivel 5: Guía rápida de bolsillo (Regla mnemotécnica + Chuleta) -->
+  <!-- Nivel 5: Guía rápida de bolsillo -->
   <section class="accordion-block">
     <button class="accordion-toggle" type="button" onclick="toggleSection('pocket')" aria-expanded="false" id="pocket-btn">
-      <span class="label-caps" style="color: var(--ink);">Guía rápida de bolsillo · Truco mental y montos redondos</span>
+      <span class="accordion-title">Guía rápida de bolsillo</span>
       <span class="chevron" id="pocket-icon">&#9660;</span>
     </button>
 
     <div class="accordion-drawer" id="pocket-content">
       <div class="accordion-inner">
         <div class="pocket-guide-body">
+          <p class="section-subtitle">
+            Regla mnemotécnica para calcular precios en la cabeza y tabla de montos redondos listos para mirar de reojo.
+          </p>
+
           <div class="pocket-controls">
-            <span class="label-caps">Comparar par de viaje</span>
+            <span class="label-caps">Par de referencia</span>
             <div class="pocket-pair-selects">
               <select id="pocket-from" onchange="updatePocketGuide()"></select>
               <button type="button" class="btn-swap" style="min-height:38px;width:38px;" onclick="swapPocketCurrencies()" title="Invertir par de guía">&#8644;</button>
@@ -1059,7 +1092,7 @@ button {
           </div>
 
           <div class="mental-rule-box">
-            <span class="mental-rule-title">Atajo mnemotécnico en la calle</span>
+            <span class="mental-rule-title">Atajo mnemotécnico</span>
             <span class="mental-rule-main" id="mental-rule-main">Calculando atajo...</span>
             <span class="mental-rule-example mono" id="mental-rule-example"></span>
           </div>
@@ -1070,17 +1103,20 @@ button {
     </div>
   </section>
 
-  <!-- Nivel 6: Configuración y respaldo offline -->
+  <!-- Nivel 6: Configuración y respaldo -->
   <section class="accordion-block">
     <button class="accordion-toggle" type="button" onclick="toggleSection('settings')" aria-expanded="false" id="settings-btn">
-      <span class="label-caps" style="color: var(--ink);">Configuración de divisas, cotización manual y respaldo</span>
+      <span class="accordion-title">Configuración y respaldo</span>
       <span class="chevron" id="settings-icon">&#9660;</span>
     </button>
 
     <div class="accordion-drawer" id="settings-content">
       <div class="accordion-inner">
-        <div class="settings-body">
+        <p class="section-subtitle" style="padding-top:16px;margin-bottom:0;">
+          Agregá divisas ISO, fijá cotizaciones manuales para operar sin internet o exportá un respaldo de tu tablero.
+        </p>
 
+        <div class="settings-body">
           <div class="field">
             <label for="new-currency-code">Agregar divisa (ISO)</label>
             <div class="form-inline">
@@ -1119,7 +1155,6 @@ button {
               <div class="pairs-list" id="custom-pairs-list"></div>
             </div>
           </div>
-
         </div>
 
         <div class="active-currencies">
@@ -1129,8 +1164,8 @@ button {
 
         <div class="backup-bar">
           <div>
-            <span class="label-caps" style="display:block;color:var(--ink);">Portabilidad y modo avión</span>
-            <span style="font-size:12px;color:var(--ink-muted);">Guardá o restaurá tus divisas y tasas manuales en un archivo local.</span>
+            <span class="label-caps" style="display:block;color:var(--ink);">Respaldo offline</span>
+            <span style="font-size:12px;color:var(--ink-muted);">Guardá o restaurá tus divisas y tasas manuales en un archivo JSON.</span>
           </div>
           <div class="backup-actions">
             <button type="button" class="btn-ghost btn-sm" onclick="exportBackup()">Exportar JSON</button>
@@ -1279,9 +1314,7 @@ function formatInputLive(rawValue, cursorPos) {
 
 function insertOperator(op) {
   const el = document.getElementById('amount');
-  if (document.activeElement !== el) {
-    el.focus();
-  }
+  if (document.activeElement !== el) el.focus();
 
   const start = el.selectionStart ?? el.value.length;
   const end = el.selectionEnd ?? el.value.length;
@@ -1301,8 +1334,7 @@ function insertOperator(op) {
 }
 
 function resolveCalcButton() {
-  const el = document.getElementById('amount');
-  finalizeAmountFormat(el);
+  finalizeAmountFormat(document.getElementById('amount'));
 }
 
 function handleAmountKeydown(e) {
@@ -1463,7 +1495,7 @@ function importBackup(event) {
       updateRatesDisplay(true);
       convertCurrency();
       updatePocketGuide();
-      evaluateDcc();
+      syncDccOriginDisplay();
       showStatus('Configuración y tasas restauradas');
     } catch (_) {
       showStatus('El archivo seleccionado no es un respaldo válido');
@@ -1517,7 +1549,7 @@ function init() {
   document.getElementById('from-currency').value = currentOriginCurrency;
   document.getElementById('dcc-card-fee').value = config.cardFeePercent || 0;
   initPocketCurrencies();
-  initDccCurrencies();
+  syncDccOriginDisplay();
 
   if (Object.keys(cachedRates).length > 0) {
     loadCachedRates();
@@ -1713,6 +1745,7 @@ function setOriginCurrency(newCur) {
   }
   updateRatesDisplay();
   convertCurrency();
+  syncDccOriginDisplay();
 }
 
 function onOriginCurrencyChange() {
@@ -1724,6 +1757,7 @@ function onOriginCurrencyChange() {
   saveConfig();
   updateRatesDisplay();
   convertCurrency();
+  syncDccOriginDisplay();
 }
 
 function swapWithPrevious() {
@@ -1880,23 +1914,32 @@ function appendResultRow(sourceAmount, sourceCur, targetAmount, targetCur, conta
 }
 
 /* ============================================================
-   Nivel 4: Comparador de pago con tarjeta / Posnet (A + C)
+   Nivel 4: Comparador de cobro con tarjeta
    ============================================================ */
-function initDccCurrencies() {
-  const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active).sort();
-  const localSel = document.getElementById('dcc-local-cur');
-  const offerSel = document.getElementById('dcc-offer-cur');
+function syncDccOriginDisplay() {
+  const localCur = document.getElementById('from-currency').value || 'USD';
+  document.getElementById('dcc-local-badge').textContent = localCur;
+  document.getElementById('dcc-subtitle-cur').textContent = localCur;
 
-  localSel.innerHTML = '';
+  const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active).sort();
+  const offerSel = document.getElementById('dcc-offer-cur');
+  const prevVal = offerSel.value;
   offerSel.innerHTML = '';
+
   activas.forEach(cur => {
-    localSel.add(new Option(cur, cur));
-    offerSel.add(new Option(cur, cur));
+    if (cur !== localCur) offerSel.add(new Option(cur, cur));
   });
 
-  const secondary = activas.find(c => c !== config.defaultCurrency) || 'USD';
-  localSel.value = secondary;
-  offerSel.value = config.defaultCurrency;
+  if (prevVal && prevVal !== localCur && activas.includes(prevVal)) {
+    offerSel.value = prevVal;
+  } else {
+    const preferred = localCur !== config.defaultCurrency
+      ? config.defaultCurrency
+      : (activas.find(c => c !== localCur) || 'USD');
+    offerSel.value = preferred;
+  }
+
+  evaluateDcc();
 }
 
 function saveCardFeeAndEvaluate() {
@@ -1909,7 +1952,7 @@ function saveCardFeeAndEvaluate() {
 function evaluateDcc() {
   const localAmount = parseFloat(document.getElementById('dcc-local-amount').value);
   const offerAmount = parseFloat(document.getElementById('dcc-offer-amount').value);
-  const localCur = document.getElementById('dcc-local-cur').value;
+  const localCur = document.getElementById('from-currency').value || 'USD';
   const offerCur = document.getElementById('dcc-offer-cur').value;
   const feePct = parseFloat(document.getElementById('dcc-card-fee').value) || 0;
 
@@ -1917,11 +1960,11 @@ function evaluateDcc() {
   const title = document.getElementById('dcc-verdict-title');
   const detail = document.getElementById('dcc-verdict-detail');
 
-  box.classList.remove('save-local', 'save-card');
+  box.classList.remove('save-local', 'save-offer');
 
   if (isNaN(localAmount) || localAmount <= 0 || isNaN(offerAmount) || offerAmount <= 0 || !localCur || !offerCur) {
-    title.textContent = 'Ingresá ambos montos del posnet para comparar';
-    detail.textContent = 'Detecta si el comercio te aplica un tipo de cambio desfavorable frente a tu tarjeta.';
+    title.textContent = 'Ingresá el importe local y la oferta del posnet';
+    detail.textContent = `El recargo porcentual se suma al pago en ${localCur} para calcular el costo real de tu tarjeta.`;
     return;
   }
 
@@ -1941,9 +1984,9 @@ function evaluateDcc() {
     title.textContent = `Pagá en ${localCur} · Te ahorrás ${formatCurrency(diff, offerCur)} (${diffPct.toFixed(1).replace('.', ',')}%)`;
     detail.textContent = `Con tu tarjeta (+${feePct}% recargo) pagás ${formatCurrency(realCardCost, offerCur)} vs. ${formatCurrency(offerAmount, offerCur)} que cobra el comercio.`;
   } else if (diff < -0.01) {
-    box.classList.add('save-card');
+    box.classList.add('save-offer');
     title.textContent = `Pagá en ${offerCur} · El comercio cobra ${formatCurrency(Math.abs(diff), offerCur)} menos`;
-    detail.textContent = `El cambio directo del comercio (${formatCurrency(offerAmount, offerCur)}) supera a tu tarjeta con ${feePct}% de recargo (${formatCurrency(realCardCost, offerCur)}).`;
+    detail.textContent = `La oferta del comercio (${formatCurrency(offerAmount, offerCur)}) resulta menor que tu tarjeta con ${feePct}% de recargo (${formatCurrency(realCardCost, offerCur)}).`;
   } else {
     title.textContent = 'Ambos cobros son prácticamente idénticos';
     detail.textContent = `Costo estimado: ${formatCurrency(realCardCost, offerCur)}.`;
@@ -2119,7 +2162,7 @@ function removeCurrency(cur) {
     currentOriginCurrency = config.defaultCurrency;
   }
   saveConfig(); updateAllSelects(); updateCurrencyList(); updateCustomPairsList();
-  updateRatesDisplay(); convertCurrency(); updatePocketGuide(); evaluateDcc();
+  updateRatesDisplay(); convertCurrency(); updatePocketGuide(); syncDccOriginDisplay();
   showStatus(cur + ' quitada');
 }
 
@@ -2162,7 +2205,6 @@ function setDefaultCurrency() {
   saveConfig(); updateCurrencyList(); updateRatesDisplay();
   setOriginCurrency(nuevo);
   updatePocketGuide();
-  evaluateDcc();
   showStatus('Moneda principal: ' + nuevo);
 }
 
@@ -2222,7 +2264,7 @@ function updateAllSelects() {
   updateManualCurrencySelect();
   updatePairSelects();
   initPocketCurrencies();
-  initDccCurrencies();
+  syncDccOriginDisplay();
 }
 
 function updateCurrencySelects() {
