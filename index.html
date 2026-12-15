@@ -288,6 +288,11 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   outline-offset: -2px;
 }
 
+.amount-unit {
+  display: flex;
+  flex-direction: column;
+}
+
 #amount {
   font-size: clamp(23px, 3.8vw, 29px);
   font-weight: 600;
@@ -311,6 +316,48 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   color: var(--accent-10);
 }
 
+/* Barra táctil de operadores pegada al input de monto */
+.calc-toolbar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border: 1px solid var(--ink);
+  border-top: none;
+  background: var(--bg-60);
+}
+
+.calc-toolbar button {
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  border-right: 1px solid var(--rule);
+  background: transparent;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calc-toolbar button:hover {
+  background: var(--surface-30);
+}
+
+.calc-toolbar button:active {
+  background: var(--surface-hover);
+}
+
+.calc-toolbar button:last-child {
+  border-right: none;
+  background: var(--accent-10);
+  color: var(--accent-ink);
+}
+
+.calc-toolbar button:last-child:hover {
+  filter: brightness(0.96);
+}
+
 .calc-preview {
   font-size: 12px;
   color: var(--ink-muted);
@@ -318,6 +365,7 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding-top: 2px;
 }
 .calc-preview strong {
   color: var(--ink);
@@ -761,7 +809,7 @@ button {
   }
 
   .input-slab {
-    grid-template-columns: 1fr 158px;
+    grid-template-columns: 1fr 154px;
     align-items: start;
     gap: 12px;
   }
@@ -811,7 +859,7 @@ button {
   }
 }
 
-@media (max-width: 440px) {
+@media (max-width: 460px) {
   .input-slab {
     grid-template-columns: 1fr;
   }
@@ -857,22 +905,31 @@ button {
   <main class="workspace">
     <div class="input-slab">
       <div class="field">
-        <label for="amount">Monto o cálculo (+ - * /)</label>
-        <input
-          type="text"
-          id="amount"
-          class="mono"
-          value="0"
-          placeholder="0,00"
-          inputmode="decimal"
-          autocomplete="off"
-          onfocus="selectAllAmount(this)"
-          onclick="selectAllAmount(this)"
-          onmouseup="preventDeselect(event)"
-          onkeydown="handleAmountKeydown(event)"
-          oninput="handleAmountInput(this)"
-          onblur="finalizeAmountFormat(this)"
-        >
+        <label for="amount">Monto o cálculo</label>
+        <div class="amount-unit">
+          <input
+            type="text"
+            id="amount"
+            class="mono"
+            value="0"
+            placeholder="0,00"
+            inputmode="decimal"
+            autocomplete="off"
+            onfocus="selectAllAmount(this)"
+            onclick="selectAllAmount(this)"
+            onmouseup="preventDeselect(event)"
+            onkeydown="handleAmountKeydown(event)"
+            oninput="handleAmountInput(this)"
+            onblur="finalizeAmountFormat(this)"
+          >
+          <div class="calc-toolbar" role="group" aria-label="Operadores matemáticos">
+            <button type="button" onmousedown="event.preventDefault()" onclick="insertOperator('+')">+</button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="insertOperator('-')">−</button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="insertOperator('*')">×</button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="insertOperator('/')">÷</button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="resolveCalcButton()" title="Calcular total">=</button>
+          </div>
+        </div>
         <div class="calc-preview mono" id="calc-preview"></div>
       </div>
 
@@ -1040,7 +1097,6 @@ function evaluateMathExpression(raw) {
   if (!str) return { value: NaN, isExpression: false };
 
   const hasOperator = /[+\-*/]/.test(str.replace(/^-/, ''));
-  // Normalizamos formato es-AR: quitamos puntos de miles y pasamos comas a puntos decimales
   const normalized = str.replace(/\./g, '').replace(/,/g, '.').replace(/\s+/g, '');
 
   if (!hasOperator) {
@@ -1048,11 +1104,9 @@ function evaluateMathExpression(raw) {
     return { value: num, isExpression: false };
   }
 
-  // Tokenizador seguro (números y operadores + - * /)
   const tokens = normalized.match(/(\d+\.?\d*|\.\d+|[+\-*/])/g);
   if (!tokens) return { value: NaN, isExpression: true };
 
-  // Reconstruir números con signo unario inicial si corresponde
   const items = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
@@ -1069,13 +1123,11 @@ function evaluateMathExpression(raw) {
     }
   }
 
-  // Si termina en un operador pendiente (ej: "1000 + "), evaluamos hasta el último número completo
   while (items.length > 0 && typeof items[items.length - 1] === 'string') {
     items.pop();
   }
   if (items.length === 0) return { value: NaN, isExpression: true };
 
-  // Primera pasada: multiplicación y división
   const pass1 = [items[0]];
   for (let i = 1; i < items.length; i += 2) {
     const op = items[i];
@@ -1091,7 +1143,6 @@ function evaluateMathExpression(raw) {
     }
   }
 
-  // Segunda pasada: suma y resta
   let total = pass1[0];
   for (let i = 1; i < pass1.length; i += 2) {
     const op = pass1[i];
@@ -1122,10 +1173,7 @@ function formatInputLive(rawValue, cursorPos) {
     if (/[0-9,+\-*/]/.test(rawValue[i])) sigBeforeCursor++;
   }
 
-  // Eliminamos puntos de miles existentes sin inferir decimales al borrar
   let cleaned = rawValue.replace(/\./g, '').replace(/[^0-9,+\-*/\s]/g, '');
-
-  // Formateamos cada bloque numérico respetando operadores matemáticos
   const formatted = cleaned.replace(/[0-9,]+/g, (match) => formatNumberToken(match));
 
   let newCursor = 0;
@@ -1138,17 +1186,44 @@ function formatInputLive(rawValue, cursorPos) {
   return { formatted, newCursor };
 }
 
+function insertOperator(op) {
+  const el = document.getElementById('amount');
+  if (document.activeElement !== el) {
+    el.focus();
+  }
+
+  const start = el.selectionStart ?? el.value.length;
+  const end = el.selectionEnd ?? el.value.length;
+
+  // Si todo estaba seleccionado (ej. al entrar al campo con '0'), conservamos el valor en lugar de borrarlo
+  const isFullSelection = start === 0 && end === el.value.length && el.value.length > 0;
+  const baseBefore = isFullSelection ? el.value.trimEnd() : el.value.slice(0, start).trimEnd();
+  const baseAfter = isFullSelection ? '' : el.value.slice(end).trimStart();
+
+  const cleanedBefore = baseBefore.replace(/[+\-*/]$/, '').trimEnd();
+  const prefix = cleanedBefore === '' ? '0' : cleanedBefore;
+  const insertion = ` ${op} `;
+  el.value = prefix + insertion + baseAfter;
+
+  const newPos = prefix.length + insertion.length;
+  try { el.setSelectionRange(newPos, newPos); } catch (_) {}
+  convertCurrency();
+}
+
+function resolveCalcButton() {
+  const el = document.getElementById('amount');
+  finalizeAmountFormat(el);
+}
+
 function handleAmountKeydown(e) {
   const el = e.target;
 
-  // Enter confirma el cálculo matemático y formatea el resultado final
   if (e.key === 'Enter') {
     e.preventDefault();
     finalizeAmountFormat(el);
     return;
   }
 
-  // Si se presiona '.' en el teclado numérico, se inserta como ',' decimal para el número actual
   if (e.key === '.') {
     e.preventDefault();
     const start = el.selectionStart ?? el.value.length;
@@ -1766,7 +1841,6 @@ function updatePocketGuide() {
   const unitRate = convertRate(1, from, to);
   ruleEl.textContent = buildMentalRule(from, to, unitRate);
 
-  // Escala adaptada según el valor relativo de la moneda
   const steps = unitRate < 0.02
     ? [100, 500, 1000, 5000, 10000, 50000]
     : [10, 50, 100, 500, 1000, 5000];
