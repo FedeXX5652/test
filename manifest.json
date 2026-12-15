@@ -3,6 +3,7 @@
   "short_name": "Compendio",
   "description": "Conversor de divisas, reloj mundial, planificador de jet lag y conversor de talles. Funciona sin conexión.",
   "lang": "es-AR",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,7 +1,7 @@
 // Compendio · service worker offline-first.
 // App shell: red primero con límite de 3 s y caída a caché (siempre la última versión, funciona offline).
 // Google Fonts: cache-first. APIs de datos: siempre red; cada vista maneja su propia caché.
-const CACHE_NAME = 'compendio-v4';
+const CACHE_NAME = 'compendio-v5';
 const FONT_CACHE = 'compendio-fonts-v1';
 const APP_SHELL = [
   './',
@@ -23,7 +23,8 @@ const PASSTHROUGH_HOSTS = ['nominatim.openstreetmap.org', 'cdn.jsdelivr.net'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    // cache: 'reload' evita precachear copias viejas de la caché HTTP (GitHub Pages usa max-age=600)
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'reload' }))))
   );
   self.skipWaiting();
 });
@@ -74,7 +75,8 @@ self.addEventListener('fetch', (event) => {
   // Red primero (máx. 3 s) para que cada deploy se vea al instante; sin red o lenta, caché.
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
-      const network = fetch(request).then((res) => {
+      // no-cache: siempre revalida con el servidor (ETag) en vez de usar la caché HTTP
+      const network = fetch(new Request(request.url, { cache: 'no-cache', credentials: 'same-origin' })).then((res) => {
         if (res && res.status === 200) cache.put(request, res.clone());
         return res;
       });
