@@ -18,11 +18,11 @@
 /* ==========================================================================
    [SPEC: DESIGN-TOKENS]
    Paleta editorial de alto contraste con soporte light/dark automático.
-   Colores semánticos de estado Wikidata:
-   - --ok:   Sincronizado con denominaciones disponibles
-   - --info: Consultado OK, pero sin denominaciones cargadas en Wikidata (neutro)
-   - --warn: Sin conexión / no se pudo consultar Wikidata (sin alarma roja)
-   - --err:  Error crítico / alerta de tasas vencidas (+72h)
+   Colores semánticos de estado:
+- --ok:   Sincronizado con denominaciones disponibles
+- --info: Consultado OK, pero sin denominaciones cargadas en la fuente
+- --warn: Sin conexión / no se pudo consultar la fuente (sin alarma roja)
+- --err:  Error crítico / alerta de tasas vencidas (+72h)
    ========================================================================== */
 :root {
   --bg-60:          #F6F4EE;
@@ -184,11 +184,11 @@ body {
 
 /* ==========================================================================
    [SPEC: NOTIFICATION-CENTER]
-   1. Banner flotante (.stale-popup):
-      - Fase 1 (2.2s): parpadeo (3 ciclos).
-      - Fase 2 (4.5s): fijo sin titilar para lectura cómoda.
-      - Si el usuario lo cierra manualmente (x), NO cuenta como perdido.
-      - Si expira solo, se archiva en la bandeja con missed=true (perdido).
+1. Banner flotante (.stale-popup):
+  - Fase 1 (2.2s): parpadeo (3 ciclos).
+  - Fase 2 (4.5s): fijo sin titilar para lectura cómoda.
+  - Si el usuario lo cierra manualmente (x), NO cuenta como perdido.
+  - Si expira solo, se archiva en la bandeja con missed=true (perdido).
    ========================================================================== */
 .stale-popup {
   position: fixed;
@@ -1153,7 +1153,7 @@ button {
 .cheat-cell > span:first-child { color: var(--ink-muted); }
 .cheat-cell > span:last-child { font-weight: 600; }
 
-/* --- Nivel 7: Ficha técnica ISO 4217 y denominaciones (Wikidata) --- */
+/* --- Nivel 7: Ficha técnica ISO 4217 y denominaciones --- */
 .iso-sheet-body {
   padding: 16px 0 24px;
   border-bottom: 1px solid var(--rule);
@@ -1232,6 +1232,12 @@ button {
   flex-wrap: wrap;
 }
 
+.denom-sync-meta {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
 .denom-group-title {
   font-size: 11px;
   font-weight: 700;
@@ -1257,6 +1263,21 @@ button {
   border: 1px solid var(--rule);
   font-size: 13px;
   font-weight: 600;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.denom-pill.rare {
+  border-style: dashed;
+  border-color: #7A7468;
+  color: var(--ink-muted);
+  background: color-mix(in srgb, var(--surface-30) 70%, var(--bg-60));
+}
+
+.denom-rare-note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-muted);
 }
 
 /* --- Nivel 8: Configuración y Respaldo --- */
@@ -1719,7 +1740,7 @@ button {
     </div>
   </section>
 
-  <!-- Nivel 7: Ficha técnica ISO 4217 y denominaciones (Wikidata) -->
+  <!-- Nivel 7: Ficha técnica ISO 4217 y denominaciones -->
   <section class="accordion-block">
     <button class="accordion-toggle" type="button" onclick="toggleSection('isosheet')" aria-expanded="false" id="isosheet-btn">
       <span class="accordion-title">Ficha ISO 4217 y denominaciones</span>
@@ -1730,14 +1751,14 @@ button {
       <div class="accordion-inner">
         <div class="iso-sheet-body">
           <p class="section-subtitle">
-            Estándar oficial ISO 4217 (código numérico, subunidad y decimales) más billetes y monedas obtenidos automáticamente desde Wikidata y guardados offline.
+            Estándar oficial ISO 4217 (código numérico, subunidad y decimales) más billetes y monedas sincronizados desde <code>world-currencies</code> y guardados offline.
           </p>
 
           <div class="iso-sheet-head">
             <span class="label-caps">Divisa inspeccionada</span>
             <div class="iso-sheet-controls">
               <select id="iso-sheet-select" onchange="renderIsoSheet()"></select>
-              <button type="button" class="btn-ghost btn-sm" onclick="fetchWikidataDenominations(document.getElementById('iso-sheet-select').value, true)">Actualizar ficha</button>
+              <button type="button" class="btn-ghost btn-sm" onclick="syncWorldCurrencies(true)">Actualizar ficha</button>
             </div>
           </div>
 
@@ -1745,10 +1766,14 @@ button {
 
           <div class="denom-panel" id="denom-panel">
             <div class="denom-status-row">
-              <span class="label-caps" style="color:var(--ink);">Billetes y monedas (Wikidata)</span>
+              <span class="label-caps" style="color:var(--ink);">Billetes y monedas (fuente JSON sincronizada)</span>
               <span class="status-dot" id="wd-status-dot"></span>
             </div>
+            <div class="denom-sync-meta" id="denom-sync-meta">—</div>
             <div id="denom-content"></div>
+            <p class="denom-rare-note">
+              Las denominaciones con borde punteado y tono gris corresponden a valores marcados como raros o poco frecuentes en la fuente <code>world-currencies</code> (por baja circulación habitual, emisiones especiales o retiro progresivo).
+            </p>
           </div>
         </div>
       </div>
@@ -1848,11 +1873,13 @@ button {
 const STORAGE_KEY = 'currency_converter_state_v3';
 const LOCALE = 'es-AR';
 const STALE_THRESHOLD_MS = 72 * 60 * 60 * 1000;
+const WORLD_CURRENCIES_URL = 'https://cdn.jsdelivr.net/gh/wiredmax/world-currencies@master/dist/json/currencies.json';
 
 /* ==========================================================================
    [SPEC: ISO-4217-CATALOG]
    Catálogo base embebido + sincronización automática del estándar global
-   ISO 4217 (~35 KB) y cacheo de denominaciones desde Wikidata.
+   ISO 4217 y denominaciones (billetes/monedas frecuentes y raros) desde
+   world-currencies con caché offline y detección de cambios por hash.
    ========================================================================== */
 const EMBEDDED_ISO_META = {
   USD: { code: 'USD', num: '840', name: 'Dólar estadounidense', symbol: '$', unit: 'Dólar', subunit: 'Centavo', fraction: 100, decimals: 2 },
@@ -1896,7 +1923,8 @@ let config = {
 let exchangeRates = {};
 let cachedRates = {};
 let isoCatalogCache = { ...EMBEDDED_ISO_META };
-let wikidataCache = {}; // { [ISO]: { status: 'ok'|'empty'|'offline', banknotes: number[], coins: number[], updatedAt: string } }
+let worldCurrenciesCache = {}; // { [ISO]: { banknotesFrequent, banknotesRare, coinsFrequent, coinsRare } }
+let worldCurrenciesMeta = { hash: null, syncedAt: null, count: 0 };
 let notifications = []; // { id: string, title: string, desc: string, createdAt: string, missed: boolean }
 let lastUpdate = null;
 let lastCacheUpdate = null;
@@ -1912,9 +1940,9 @@ let notifAgeTicker = null;
 /* ==========================================================================
    [SPEC: NOTIFICATION-CENTER]
    Ciclo de vida de alerta urgente:
-   1. Parpadeo 2.2s (.blinking)
-   2. Visible estático sin titilar 4.5s para lectura
-   3. Si no se cerró con 'x', pasa automáticamente al dropdown como 'perdida'
+1. Parpadeo 2.2s (.blinking)
+2. Visible estático sin titilar 4.5s para lectura
+3. Si no se cerró con 'x', pasa automáticamente al dropdown como 'perdida'
    ========================================================================== */
 function triggerStalePopup(isTest = false) {
   const popup = document.getElementById('stale-popup');
@@ -1949,12 +1977,10 @@ function triggerStalePopup(isTest = false) {
   void popup.offsetWidth;
   popup.classList.add('active', 'blinking');
 
-  // Fase 2: tras 2.2s deja de parpadear y queda fija para lectura
   staleBlinkTimer = setTimeout(() => {
     popup.classList.remove('blinking');
   }, 2200);
 
-  // Fase 3: tras 6.7s totales sin cierre manual, se mueve a la bandeja como perdida
   staleArchiveTimer = setTimeout(() => {
     archiveMissedBanner();
   }, 6700);
@@ -2112,9 +2138,9 @@ function formatIsoNumericValue(value, currency) {
 }
 
 /**
- * [SPEC: ISO-4217-DISPLAY]
- * Renderiza SIEMPRE el código ISO a la izquierda en gris (.iso-tag)
- * seguido del monto formateado con los decimales oficiales ISO 4217.
+- [SPEC: ISO-4217-DISPLAY]
+- Renderiza SIEMPRE el código ISO a la izquierda en gris (.iso-tag)
+- seguido del monto formateado con los decimales oficiales ISO 4217.
  */
 function renderIsoMoneyHTML(value, currency) {
   const formatted = formatIsoNumericValue(value, currency);
@@ -2187,10 +2213,6 @@ function handleFormattedNumberInput(el) {
 
 /* ==========================================================================
    Evaluador matemático seguro (+ - * / %) para campo principal
-   Soporta expresiones naturales:
-   - "10.000 + 15%" -> 10.000 + (10.000 * 0.15) = 11.500
-   - "10.000 - 20%" -> 10.000 - (10.000 * 0.20) = 8.000
-   - "15.000 * 10%" -> 15.000 * 0.10 = 1.500
    ========================================================================== */
 function evaluateMathExpression(raw) {
   const str = String(raw || '').trim();
@@ -2236,7 +2258,6 @@ function evaluateMathExpression(raw) {
   }
   if (items.length === 0) return { value: NaN, isExpression: true };
 
-  // Paso 1: multiplicación y división (si el operando derecho tiene %, divide por 100)
   const firstVal = items[0].isPct ? items[0].val / 100 : items[0].val;
   const pass1 = [firstVal];
 
@@ -2257,7 +2278,6 @@ function evaluateMathExpression(raw) {
     }
   }
 
-  // Paso 2: suma y resta (si el operando derecho tiene %, aplica % sobre el subtotal acumulado)
   let total = pass1[0];
   for (let i = 1; i < pass1.length; i += 2) {
     const op = pass1[i];
@@ -2450,7 +2470,8 @@ function loadConfig() {
         }
         if (saved.cachedRates) cachedRates = { ...saved.cachedRates };
         if (saved.isoCatalogCache) isoCatalogCache = { ...EMBEDDED_ISO_META, ...saved.isoCatalogCache };
-        if (saved.wikidataCache) wikidataCache = { ...saved.wikidataCache };
+        if (saved.worldCurrenciesCache) worldCurrenciesCache = { ...saved.worldCurrenciesCache };
+        if (saved.worldCurrenciesMeta) worldCurrenciesMeta = { ...worldCurrenciesMeta, ...saved.worldCurrenciesMeta };
         if (Array.isArray(saved.notifications)) notifications = saved.notifications;
         if (saved.lastCacheUpdate) lastCacheUpdate = new Date(saved.lastCacheUpdate);
       } catch (_) {}
@@ -2469,7 +2490,8 @@ function saveConfig() {
         config,
         cachedRates,
         isoCatalogCache,
-        wikidataCache,
+        worldCurrenciesCache,
+        worldCurrenciesMeta,
         notifications,
         lastCacheUpdate: lastCacheUpdate ? lastCacheUpdate.toISOString() : null
       }));
@@ -2490,7 +2512,8 @@ function exportBackup() {
     config,
     cachedRates,
     isoCatalogCache,
-    wikidataCache,
+    worldCurrenciesCache,
+    worldCurrenciesMeta,
     notifications,
     lastCacheUpdate: lastCacheUpdate ? lastCacheUpdate.toISOString() : null
   };
@@ -2518,7 +2541,8 @@ function importBackup(event) {
         exchangeRates = { ...cachedRates };
       }
       if (data.isoCatalogCache) isoCatalogCache = { ...EMBEDDED_ISO_META, ...data.isoCatalogCache };
-      if (data.wikidataCache) wikidataCache = data.wikidataCache;
+      if (data.worldCurrenciesCache) worldCurrenciesCache = data.worldCurrenciesCache;
+      if (data.worldCurrenciesMeta) worldCurrenciesMeta = { ...worldCurrenciesMeta, ...data.worldCurrenciesMeta };
       if (Array.isArray(data.notifications)) notifications = data.notifications;
       if (data.lastCacheUpdate) {
         lastCacheUpdate = new Date(data.lastCacheUpdate);
@@ -2544,39 +2568,23 @@ function importBackup(event) {
 }
 
 /* ==========================================================================
-   Catálogo ISO 4217 global y consulta automática a Wikidata (denominaciones)
+   Catálogo ISO 4217 y denominaciones desde world-currencies (con hash y caché)
    ========================================================================== */
-async function syncGlobalIsoCatalog() {
-  if (!navigator.onLine) return;
-  try {
-    const res = await fetch('https://cdn.jsdelivr.net/gh/ourworldincode/currency@main/currencies.json');
-    if (!res.ok) return;
-    const raw = await res.json();
-    let updated = false;
+function computeHash(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
 
-    Object.keys(raw).forEach(code => {
-      const item = raw[code];
-      if (!item || typeof item !== 'object') return;
-      const existing = isoCatalogCache[code] || {};
-      isoCatalogCache[code] = {
-        code,
-        num: item.numericCode || item.number || existing.num || '—',
-        name: getLocalizedCurrencyName(code) || item.name || existing.name || code,
-        symbol: item.symbolNative || item.symbol || existing.symbol || code,
-        unit: item.name || existing.unit || code,
-        subunit: item.subunit || existing.subunit || '—',
-        fraction: item.subunitToUnit || existing.fraction || 100,
-        decimals: typeof item.decimalDigits === 'number' ? item.decimalDigits : getIsoDecimals(code)
-      };
-      delete isoDecimalsCache[code];
-      updated = true;
-    });
-
-    if (updated) {
-      saveConfig();
-      renderIsoSheet();
-    }
-  } catch (_) {}
+function inferDecimalsFromMinor(minor) {
+  if (!minor || typeof minor.majorValue !== 'number' || minor.majorValue <= 0 || minor.majorValue >= 1) {
+    return 0;
+  }
+  const exp = Math.round(Math.log10(1 / minor.majorValue));
+  return Number.isFinite(exp) && exp >= 0 ? exp : 2;
 }
 
 function getLocalizedCurrencyName(code) {
@@ -2590,95 +2598,90 @@ function getLocalizedCurrencyName(code) {
   return null;
 }
 
-/**
- * Consulta Wikidata vía SPARQL público (sin API key) para obtener billetes (Q47433)
- * y monedas (Q41207) en curso legal (sin fecha de fin P582) de un código ISO 4217 (P498).
- */
-async function fetchWikidataDenominations(currencyCode, forceRefresh = false) {
-  const code = String(currencyCode || '').toUpperCase().trim();
-  if (!code) return;
-
-  const cached = wikidataCache[code];
-  if (!forceRefresh && cached && (cached.status === 'ok' || cached.status === 'empty')) {
-    if (document.getElementById('iso-sheet-select').value === code) renderIsoSheet();
-    return;
-  }
-
+async function syncWorldCurrencies(manual = false) {
   if (!navigator.onLine) {
-    if (!cached) {
-      wikidataCache[code] = { status: 'offline', banknotes: [], coins: [], updatedAt: new Date().toISOString() };
-      saveConfig();
-    }
-    if (document.getElementById('iso-sheet-select').value === code) renderIsoSheet();
+    if (manual) showStatus('Sin conexión · Mostrando denominaciones en caché');
+    renderIsoSheet();
     return;
   }
-
-  const sparql = `
-    SELECT DISTINCT ?val ?isCoin WHERE {
-      ?cur wdt:P498 "${code}".
-      ?denom wdt:P31/wdt:P279* ?type;
-             wdt:P2284 ?val.
-      { ?denom wdt:P361 ?cur } UNION { ?cur wdt:P527 ?denom } UNION { ?denom wdt:P3005 ?cur }
-      VALUES ?type { wd:Q47433 wd:Q41207 }
-      BIND(IF(?type = wd:Q41207, 1, 0) AS ?isCoin)
-      FILTER NOT EXISTS { ?denom wdt:P582 ?end }
-    }
-    ORDER BY ?val
-  `;
 
   try {
-    const url = 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(sparql);
-    const res = await fetch(url, { headers: { 'Accept': 'application/sparql-results+json' } });
+    const res = await fetch(WORLD_CURRENCIES_URL, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const json = await res.json();
-    const bindings = (json && json.results && json.results.bindings) || [];
 
-    const banknotesSet = new Set();
-    const coinsSet = new Set();
+    const rawText = await res.text();
+    const parsed = JSON.parse(rawText);
+    const newHash = computeHash(rawText);
+    const prevHash = worldCurrenciesMeta.hash;
+    const changed = prevHash !== newHash;
 
-    bindings.forEach(row => {
-      const numVal = parseFloat(row.val && row.val.value);
-      if (isNaN(numVal) || numVal <= 0) return;
-      if (row.isCoin && row.isCoin.value === '1') {
-        coinsSet.add(numVal);
-      } else {
-        banknotesSet.add(numVal);
-      }
+    const nextCatalog = { ...isoCatalogCache };
+    const nextDenoms = {};
+    const codes = Object.keys(parsed);
+
+    codes.forEach(code => {
+      const upper = code.toUpperCase().trim();
+      const item = parsed[code];
+      if (!item || typeof item !== 'object') return;
+
+      const major = item.units?.major || {};
+      const minor = item.units?.minor || {};
+      const existing = nextCatalog[upper] || {};
+      const majorVal = typeof minor.majorValue === 'number' && minor.majorValue > 0 ? minor.majorValue : null;
+
+      nextCatalog[upper] = {
+        code: upper,
+        num: item.iso?.number || existing.num || '—',
+        name: getLocalizedCurrencyName(upper) || item.name || existing.name || upper,
+        symbol: major.symbol || existing.symbol || upper,
+        unit: major.name || existing.unit || upper,
+        subunit: minor.name || existing.subunit || '—',
+        fraction: majorVal && majorVal < 1 ? Math.round(1 / majorVal) : (existing.fraction || 100),
+        decimals: majorVal ? inferDecimalsFromMinor(minor) : getIsoDecimals(upper)
+      };
+      delete isoDecimalsCache[upper];
+
+      nextDenoms[upper] = {
+        banknotesFrequent: Array.isArray(item.banknotes?.frequent) ? item.banknotes.frequent : [],
+        banknotesRare: Array.isArray(item.banknotes?.rare) ? item.banknotes.rare : [],
+        coinsFrequent: Array.isArray(item.coins?.frequent) ? item.coins.frequent : [],
+        coinsRare: Array.isArray(item.coins?.rare) ? item.coins.rare : []
+      };
     });
 
-    const banknotes = Array.from(banknotesSet).sort((a, b) => a - b);
-    const coins = Array.from(coinsSet).sort((a, b) => a - b);
-    const hasData = banknotes.length > 0 || coins.length > 0;
-
-    wikidataCache[code] = {
-      status: hasData ? 'ok' : 'empty',
-      banknotes,
-      coins,
-      updatedAt: new Date().toISOString()
+    isoCatalogCache = nextCatalog;
+    worldCurrenciesCache = nextDenoms;
+    worldCurrenciesMeta = {
+      hash: newHash,
+      syncedAt: new Date().toISOString(),
+      count: codes.length
     };
-    saveConfig();
-  } catch (_) {
-    if (!wikidataCache[code] || wikidataCache[code].status !== 'ok') {
-      wikidataCache[code] = {
-        status: 'offline',
-        banknotes: [],
-        coins: [],
-        updatedAt: new Date().toISOString()
-      };
-      saveConfig();
-    }
-  }
 
-  if (document.getElementById('iso-sheet-select').value === code) {
+    saveConfig();
+    renderIsoSheet();
+
+    if (manual) {
+      if (!prevHash) showStatus('Ficha ISO y denominaciones sincronizadas');
+      else if (changed) showStatus('Cambios detectados en la fuente · Ficha actualizada');
+      else showStatus('Sin cambios en la fuente respecto a tu copia local');
+    }
+  } catch (err) {
+    if (manual) showStatus('No se pudo actualizar la ficha (' + err.message + ')');
     renderIsoSheet();
   }
 }
 
-async function syncAllActiveWikidata() {
-  const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active);
-  for (const cur of activas) {
-    await fetchWikidataDenominations(cur, false);
+function renderDenomPills(frequent = [], rare = [], emptyText) {
+  const fList = Array.isArray(frequent) ? frequent : [];
+  const rList = Array.isArray(rare) ? rare : [];
+
+  if (!fList.length && !rList.length) {
+    return `<span style="font-size:13px;color:var(--ink-muted);">${escapeHtml(emptyText)}</span>`;
   }
+
+  const fHtml = fList.map(v => `<span class="denom-pill">${escapeHtml(String(v))}</span>`);
+  const rHtml = rList.map(v => `<span class="denom-pill rare">${escapeHtml(String(v))}</span>`);
+  return `<div class="denom-pills">${[...fHtml, ...rHtml].join('')}</div>`;
 }
 
 function renderIsoSheet() {
@@ -2686,6 +2689,7 @@ function renderIsoSheet() {
   const metaGrid = document.getElementById('iso-meta-grid');
   const denomPanel = document.getElementById('denom-panel');
   const wdDot = document.getElementById('wd-status-dot');
+  const syncMetaEl = document.getElementById('denom-sync-meta');
   const denomContent = document.getElementById('denom-content');
   if (!sel || !metaGrid) return;
 
@@ -2729,54 +2733,52 @@ function renderIsoSheet() {
     </div>
   `;
 
-  const wd = wikidataCache[code];
+  if (worldCurrenciesMeta.syncedAt) {
+    const fecha = new Date(worldCurrenciesMeta.syncedAt).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' });
+    syncMetaEl.textContent = `${worldCurrenciesMeta.count || Object.keys(worldCurrenciesCache).length} divisas · hash ${worldCurrenciesMeta.hash || '—'} · ${fecha}`;
+  } else {
+    syncMetaEl.textContent = 'Pendiente de sincronización con world-currencies';
+  }
+
+  const entry = worldCurrenciesCache[code];
   denomPanel.classList.remove('wd-ok', 'wd-empty', 'wd-offline');
 
-  if (!wd) {
-    wdDot.className = 'status-dot loading';
-    wdDot.textContent = 'CONSULTANDO WIKIDATA';
-    denomContent.innerHTML = '<span style="font-size:13px;color:var(--ink-muted);">Buscando denominaciones en segundo plano...</span>';
-    fetchWikidataDenominations(code, false);
+  if (!entry) {
+    if (!navigator.onLine) {
+      denomPanel.classList.add('wd-offline');
+      wdDot.className = 'status-dot offline';
+      wdDot.textContent = 'NO DISPONIBLE OFFLINE';
+      denomContent.innerHTML = `<span style="font-size:13px;color:var(--ink-muted);">Sin conexión y sin datos guardados para <strong class="mono">${escapeHtml(code)}</strong>.</span>`;
+    } else {
+      wdDot.className = 'status-dot loading';
+      wdDot.textContent = 'SINCRONIZANDO';
+      denomContent.innerHTML = '<span style="font-size:13px;color:var(--ink-muted);">Descargando catálogo de denominaciones...</span>';
+    }
     return;
   }
 
-  if (wd.status === 'ok') {
+  const totalBanknotes = (entry.banknotesFrequent?.length || 0) + (entry.banknotesRare?.length || 0);
+  const totalCoins = (entry.coinsFrequent?.length || 0) + (entry.coinsRare?.length || 0);
+
+  if (totalBanknotes > 0 || totalCoins > 0) {
     denomPanel.classList.add('wd-ok');
     wdDot.className = 'status-dot online';
-    wdDot.textContent = 'GUARDADO EN MEMORIA';
-
-    let html = '';
-    if (wd.banknotes && wd.banknotes.length > 0) {
-      html += `
-        <div style="margin-bottom:10px;">
-          <span class="denom-group-title">Billetes registrados</span>
-          <div class="denom-pills">
-            ${wd.banknotes.map(v => `<span class="denom-pill">${renderIsoMoneyHTML(v, code)}</span>`).join('')}
-          </div>
-        </div>
-      `;
-    }
-    if (wd.coins && wd.coins.length > 0) {
-      html += `
-        <div>
-          <span class="denom-group-title">Monedas registradas</span>
-          <div class="denom-pills">
-            ${wd.coins.map(v => `<span class="denom-pill">${renderIsoMoneyHTML(v, code)}</span>`).join('')}
-          </div>
-        </div>
-      `;
-    }
-    denomContent.innerHTML = html;
-  } else if (wd.status === 'empty') {
+    wdDot.textContent = 'GUARDADO OFFLINE';
+    denomContent.innerHTML = `
+      <div style="margin-bottom:10px;">
+        <span class="denom-group-title">Billetes (${totalBanknotes})</span>
+        ${renderDenomPills(entry.banknotesFrequent, entry.banknotesRare, 'Sin billetes registrados en la fuente.')}
+      </div>
+      <div>
+        <span class="denom-group-title">Monedas (${totalCoins})</span>
+        ${renderDenomPills(entry.coinsFrequent, entry.coinsRare, 'Sin monedas registradas en la fuente.')}
+      </div>
+    `;
+  } else {
     denomPanel.classList.add('wd-empty');
     wdDot.className = 'status-dot info';
-    wdDot.textContent = 'SIN REGISTRO EN WIKIDATA';
-    denomContent.innerHTML = `<span style="font-size:13px;color:var(--ink-muted);">Wikidata respondió correctamente, pero la ficha de <strong class="mono">${escapeHtml(code)}</strong> no tiene billetes ni monedas cargados en su base estructurada.</span>`;
-  } else {
-    denomPanel.classList.add('wd-offline');
-    wdDot.className = 'status-dot offline';
-    wdDot.textContent = 'NO DISPONIBLE OFFLINE';
-    denomContent.innerHTML = `<span style="font-size:13px;color:var(--ink-muted);">No se pudo conectar con Wikidata para descargar las denominaciones de <strong class="mono">${escapeHtml(code)}</strong>. Se reintentará automáticamente al recuperar conexión.</span>`;
+    wdDot.textContent = 'SIN REGISTRO EN FUENTE';
+    denomContent.innerHTML = `<span style="font-size:13px;color:var(--ink-muted);">La ficha de <strong class="mono">${escapeHtml(code)}</strong> no tiene billetes ni monedas cargados en la fuente sincronizada.</span>`;
   }
 }
 
@@ -2843,9 +2845,8 @@ function init() {
     fetchExchangeRates();
   }
 
-  // Descarga en segundo plano del catálogo ISO global y denominaciones Wikidata
-  syncGlobalIsoCatalog();
-  syncAllActiveWikidata();
+  // Descarga en segundo plano del catálogo ISO y denominaciones con detección de cambios
+  syncWorldCurrencies(false);
 
   const amountInput = document.getElementById('amount');
   amountInput.value = '0';
@@ -2879,17 +2880,13 @@ function init() {
 function handleOnline() {
   showStatus('Conexión restablecida · Actualizando cotizaciones');
   fetchExchangeRates();
-  syncGlobalIsoCatalog();
-  Object.keys(config.currencies).forEach(cur => {
-    if (config.currencies[cur].active && (!wikidataCache[cur] || wikidataCache[cur].status === 'offline')) {
-      fetchWikidataDenominations(cur, true);
-    }
-  });
+  syncWorldCurrencies(false);
 }
 
 function handleOffline() {
   isOffline = true;
   updateConnectionStatus('offline');
+  renderIsoSheet();
   showStatus(Object.keys(cachedRates).length > 0
     ? 'Sin señal · Operando con último caché guardado'
     : 'Sin señal y sin datos guardados');
@@ -3488,7 +3485,7 @@ function addCurrency() {
   updateAllSelects();
   updateCurrencyList();
   fetchExchangeRates(true);
-  fetchWikidataDenominations(code, false);
+  renderIsoSheet();
   showStatus(code + ' agregada al tablero');
   input.value = '';
 }
