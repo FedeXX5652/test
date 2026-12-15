@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fx-conversor-v1';
+const CACHE_NAME = 'fx-conversor-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -29,7 +29,6 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Para las APIs de cotizaciones: intenta red primero; si falla, deja que la app use localStorage
   if (url.hostname.includes('exchangerate-api.com') || url.hostname.includes('dolarapi.com')) {
     event.respondWith(
       fetch(request).catch(() => new Response(JSON.stringify({ offline: true }), {
@@ -40,7 +39,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Para la app y las fuentes: Network First con respaldo automático en caché
   event.respondWith(
     fetch(request)
       .then((networkResponse) => {
