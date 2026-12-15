@@ -15,6 +15,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+/* ==========================================================================
+   [SPEC: DESIGN-TOKENS]
+   Paleta editorial de alto contraste con soporte light/dark automático.
+   Colores semánticos de estado Wikidata:
+   - --ok:   Sincronizado con denominaciones disponibles
+   - --info: Consultado OK, pero sin denominaciones cargadas en Wikidata (neutro)
+   - --warn: Sin conexión / no se pudo consultar Wikidata (sin alarma roja)
+   - --err:  Error crítico / alerta de tasas vencidas (+72h)
+   ========================================================================== */
 :root {
   --bg-60:          #F6F4EE;
   --ink:            #161512;
@@ -26,8 +35,11 @@
   --rule:           #CFC8B8;
   --rule-strong:    #161512;
   --ok:             #0E6B4E;
+  --info:           #5C6470;
   --warn:           #7A49A5;
   --err:            #B82525;
+  --urgent-bg:      #B82525;
+  --urgent-ink:     #FFFFFF;
   --ease-mech:      cubic-bezier(0.22, 1, 0.36, 1);
   --ease-snap:      cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -44,8 +56,11 @@
     --rule:           #332F26;
     --rule-strong:    #F2EFE6;
     --ok:             #4ADE9B;
+    --info:           #9CA3AF;
     --warn:           #C4A6FF;
     --err:            #FF8585;
+    --urgent-bg:      #C82333;
+    --urgent-ink:     #FFFFFF;
   }
 }
 
@@ -75,6 +90,72 @@ body {
   font-feature-settings: "tnum";
 }
 
+/* ==========================================================================
+   [SPEC: ISO-4217-DISPLAY]
+   REGLA GLOBAL OBLIGATORIA DE VISUALIZACIÓN DE PRECIOS:
+   Todo importe monetario mostrado en pantalla DEBE llevar el código ISO 4217
+   de 3 letras a la izquierda en gris apagado (.iso-tag) seguido del monto
+   formateado (.iso-val). Nunca mostrar montos sin su código ISO a la izquierda.
+   ========================================================================== */
+.iso-money {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.42em;
+}
+
+.iso-tag {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.iso-val {
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Badge ISO fijo a la izquierda dentro de inputs numéricos */
+.iso-input-wrap {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+  border: 1px solid var(--rule);
+  background: var(--bg-60);
+  min-width: 0;
+}
+.iso-input-wrap:focus-within {
+  border-color: var(--ink);
+}
+.iso-input-wrap input {
+  border: none !important;
+  background: transparent !important;
+  width: 100%;
+  min-width: 0;
+}
+.iso-input-wrap input:focus-visible {
+  outline: none !important;
+}
+
+.iso-prefix-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  background: var(--surface-30);
+  border-right: 1px solid var(--rule);
+  user-select: none;
+  white-space: nowrap;
+}
+
 @keyframes revealRow {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -91,13 +172,77 @@ body {
   0%, 100% { opacity: 0.35; }
   50%      { opacity: 0.75; }
 }
+@keyframes urgentBlink {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  50%      { opacity: 0.22; transform: translateY(-1px); }
+}
 
 .container {
   max-width: 1080px;
   margin: 0 auto;
 }
 
-/* --- Nivel 1: Cabecera operativa --- */
+/* ==========================================================================
+   [SPEC: NOTIFICATION-CENTER]
+   1. Banner flotante (.stale-popup):
+      - Fase 1 (2.2s): parpadeo (3 ciclos).
+      - Fase 2 (4.5s): fijo sin titilar para lectura cómoda.
+      - Si el usuario lo cierra manualmente (x), NO cuenta como perdido.
+      - Si expira solo, se archiva en la bandeja con unread=true (perdido).
+   ========================================================================== */
+.stale-popup {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(540px, calc(100vw - 28px));
+  background: var(--urgent-bg);
+  color: var(--urgent-ink);
+  border: 2px solid var(--ink);
+  padding: 12px 16px;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 120;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.stale-popup.active { display: flex; }
+
+.stale-popup.blinking .stale-popup-inner {
+  animation: urgentBlink 0.72s ease-in-out 3;
+}
+
+.stale-popup-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: block;
+}
+
+.stale-popup-desc {
+  font-size: 12px;
+  opacity: 0.92;
+}
+
+.stale-popup-close {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--urgent-ink);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  min-height: 32px;
+  flex-shrink: 0;
+}
+.stale-popup-close:hover {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* --- Nivel 1: Cabecera operativa + Dropdown de notificaciones --- */
 header {
   display: flex;
   align-items: center;
@@ -140,9 +285,159 @@ h1 {
   font-size: 12px;
   color: var(--ink-muted);
   margin-left: auto;
+  position: relative;
 }
 
-/* --- Nivel 2: Tira de cotizaciones --- */
+/* Botón campana y badge de notificaciones perdidas */
+.notif-wrapper {
+  position: relative;
+}
+
+.notif-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  min-width: 38px;
+  padding: 6px 9px;
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+.notif-trigger:hover {
+  border-color: var(--ink);
+  background: var(--surface-30);
+}
+
+.notif-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  background: var(--urgent-bg);
+  color: var(--urgent-ink);
+  border: 1px solid var(--ink);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.notif-badge.visible {
+  display: inline-flex;
+}
+
+.notif-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(370px, calc(100vw - 28px));
+  background: var(--bg-60);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  z-index: 95;
+  display: none;
+  flex-direction: column;
+}
+.notif-dropdown.open {
+  display: flex;
+  animation: revealRow 0.16s var(--ease-snap);
+}
+
+.notif-dd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--surface-30);
+  border-bottom: 1px solid var(--rule);
+}
+
+.notif-dd-list {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.notif-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--bg-60);
+}
+.notif-item.was-missed {
+  border-left: 3px solid var(--urgent-bg);
+  background: color-mix(in srgb, var(--urgent-bg) 6%, var(--bg-60));
+}
+
+.notif-item-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+
+.notif-item-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.notif-age {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.notif-missed-tag {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  background: var(--urgent-bg);
+  color: var(--urgent-ink);
+  text-transform: uppercase;
+}
+
+.notif-item-desc {
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.notif-del-btn {
+  min-height: 28px;
+  min-width: 28px;
+  padding: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ink-muted);
+}
+.notif-del-btn:hover {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.notif-empty {
+  padding: 20px 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* --- Nivel 2: Tira de cotizaciones simétrica --- */
 .ticker-strip {
   margin-bottom: clamp(18px, 3.5vw, 30px);
 }
@@ -165,23 +460,23 @@ h1 {
 
 .rates-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
 }
 
 .rate-cell {
   padding: 10px 12px;
   border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
   transition: background-color 0.2s var(--ease-mech);
   animation: revealRow 0.28s var(--ease-snap) both;
   min-width: 0;
   cursor: pointer;
 }
-.rate-cell:last-child { border-right: none; }
 .rate-cell:hover { background: var(--surface-30); }
 .rate-cell.active-source {
-  box-shadow: inset 0 -2px 0 var(--accent-10);
+  box-shadow: inset 0 -3px 0 var(--accent-10);
 }
 .rate-cell.updated { animation: tickerFlash 0.7s var(--ease-mech); }
 
@@ -216,6 +511,7 @@ h1 {
   height: 58px;
   padding: 10px 12px;
   border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
 }
 .skeleton-bar {
   height: 10px;
@@ -229,7 +525,7 @@ h1 {
 /* --- Nivel 3: Mesa de conversión --- */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(300px, 380px) 1fr;
+  grid-template-columns: minmax(310px, 410px) 1fr;
   gap: clamp(18px, 4vw, 40px);
   align-items: start;
   margin-bottom: 28px;
@@ -286,13 +582,36 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   min-width: 0;
 }
 
+.amount-main-box {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+  border: 1px solid var(--ink);
+  background: var(--bg-60);
+}
+
+.amount-iso-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  background: var(--surface-30);
+  border-right: 1px solid var(--ink);
+  user-select: none;
+}
+
 #amount {
   font-size: clamp(22px, 4vw, 28px);
   font-weight: 600;
   padding: 10px 12px;
   min-height: 50px;
   width: 100%;
-  border: 1px solid var(--ink);
+  border: none;
   background: var(--bg-60);
   transition: background-color 0.18s var(--ease-mech);
 }
@@ -300,7 +619,6 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 #amount:focus {
   background: var(--accent-10);
   color: var(--accent-ink);
-  border-color: var(--accent-ink);
   outline: none;
 }
 
@@ -311,7 +629,7 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 
 .calc-toolbar {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   border: 1px solid var(--ink);
   border-top: none;
   background: var(--bg-60);
@@ -324,7 +642,7 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   border-right: 1px solid var(--rule);
   background: transparent;
   font-family: "JetBrains Mono", monospace;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
   display: inline-flex;
@@ -332,12 +650,18 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   justify-content: center;
 }
 
-.calc-toolbar button:hover { background: var(--surface-30); }
+.calc-toolbar button.btn-zeros {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.calc-toolbar button:hover { background: var(--surface-30); color: var(--ink); }
 .calc-toolbar button:active { background: var(--surface-hover); }
 .calc-toolbar button:last-child {
   border-right: none;
   background: var(--accent-10);
   color: var(--accent-ink);
+  font-size: 16px;
 }
 
 .calc-preview {
@@ -427,16 +751,43 @@ button {
   min-height: 36px;
 }
 
-/* --- Lista de equivalencias --- */
+/* --- Lista de equivalencias + Propina / Tax --- */
 .results-pane { min-width: 0; }
 
 .results-header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--rule-strong);
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tip-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tip-chip {
+  min-height: 28px;
+  padding: 2px 7px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink-muted);
+}
+.tip-chip:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.tip-chip.active {
+  background: var(--accent-10);
+  color: var(--accent-ink);
+  border-color: var(--accent-10);
 }
 
 .conversion-row {
@@ -539,6 +890,7 @@ button {
   background: currentColor;
 }
 .status-dot.online  { color: var(--ok); }
+.status-dot.info    { color: var(--info); }
 .status-dot.offline { color: var(--warn); }
 .status-dot.error   { color: var(--err); }
 .status-dot.loading { color: var(--ink-muted); }
@@ -604,51 +956,59 @@ button {
   border-bottom: 1px solid var(--rule);
 }
 
-.dcc-grid {
+.dcc-grid-two {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 16px;
 }
 
-.dcc-local-box {
+.dcc-coupled-box {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) 92px;
+  align-items: stretch;
   border: 1px solid var(--rule);
   background: var(--bg-60);
 }
-.dcc-local-box:focus-within {
-  border-color: var(--ink);
-}
-.dcc-local-box input {
+.dcc-coupled-box:focus-within { border-color: var(--ink); }
+
+.dcc-coupled-box input {
   border: none;
   background: transparent;
   width: 100%;
+  padding: 10px 10px;
 }
-.dcc-local-box input:focus-visible {
-  outline: none;
-}
-.dcc-cur-badge {
-  padding: 0 12px;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-muted);
-  border-left: 1px solid var(--rule);
-  display: inline-flex;
+.dcc-coupled-box input:focus-visible { outline: none; }
+
+.dcc-fee-slot {
+  display: flex;
   align-items: center;
-  height: 100%;
+  padding-right: 8px;
+  border-left: 1px solid var(--rule);
+  background: var(--surface-30);
+}
+.dcc-fee-slot span {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--ink-muted);
+  padding-left: 6px;
+  white-space: nowrap;
+}
+.dcc-fee-slot input {
+  padding: 10px 4px;
+  text-align: right;
+  font-size: 14px;
+  background: transparent;
 }
 
 .dcc-offer-group {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 84px;
+  grid-template-columns: 86px minmax(0, 1fr);
   gap: 6px;
 }
 
-.dcc-offer-group input,
-.dcc-offer-group select {
+.dcc-offer-group select,
+.dcc-offer-group input {
   width: 100%;
   padding: 10px 8px;
 }
@@ -675,7 +1035,73 @@ button {
   color: var(--ink-muted);
 }
 
-/* --- Nivel 5: Guía rápida de bolsillo --- */
+/* --- Nivel 5: Comparador de precio por unidad (Producto A vs B) --- */
+.unit-body {
+  padding: 16px 0 24px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.unit-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.unit-card {
+  background: var(--surface-30);
+  padding: 14px;
+  border-top: 2px solid var(--rule-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.unit-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.unit-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.unit-inputs input {
+  padding: 10px;
+  min-height: 42px;
+  font-size: 15px;
+  width: 100%;
+}
+
+.unit-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+
+.unit-result-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.unit-verdict {
+  padding: 12px 14px;
+  background: var(--surface-30);
+  border-left: 3px solid var(--ok);
+  font-size: 14px;
+  font-weight: 600;
+  display: none;
+}
+.unit-verdict.visible { display: block; }
+
+/* --- Nivel 6: Guía rápida de bolsillo --- */
 .pocket-guide-body {
   padding: 16px 0 24px;
   border-bottom: 1px solid var(--rule);
@@ -733,7 +1159,7 @@ button {
 
 .cheat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   border-top: 1px solid var(--rule);
   border-left: 1px solid var(--rule);
 }
@@ -750,10 +1176,116 @@ button {
   transition: background-color 0.15s var(--ease-mech);
 }
 .cheat-cell:hover { background: var(--surface-30); }
-.cheat-cell span:first-child { color: var(--ink-muted); }
-.cheat-cell span:last-child { font-weight: 600; }
+.cheat-cell > span:first-child { color: var(--ink-muted); }
+.cheat-cell > span:last-child { font-weight: 600; }
 
-/* --- Nivel 6: Configuración y Respaldo --- */
+/* --- Nivel 7: Ficha técnica ISO 4217 y denominaciones (Wikidata) --- */
+.iso-sheet-body {
+  padding: 16px 0 24px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.iso-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.iso-sheet-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iso-sheet-controls select {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.iso-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+  margin-bottom: 16px;
+}
+
+.iso-meta-cell {
+  padding: 10px 12px;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: var(--bg-60);
+}
+
+.iso-meta-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+
+.iso-meta-val {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.denom-panel {
+  background: var(--surface-30);
+  padding: 14px;
+  border-left: 3px solid var(--rule-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.denom-panel.wd-ok      { border-left-color: var(--ok); }
+.denom-panel.wd-empty   { border-left-color: var(--info); }
+.denom-panel.wd-offline { border-left-color: var(--warn); }
+
+.denom-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.denom-group-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+  display: block;
+}
+
+.denom-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.denom-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 9px;
+  background: var(--bg-60);
+  border: 1px solid var(--rule);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* --- Nivel 8: Configuración y Respaldo --- */
 .settings-body {
   padding: 16px 0 20px;
   display: grid;
@@ -768,8 +1300,9 @@ button {
   flex-wrap: wrap;
 }
 .form-inline > input,
-.form-inline > select {
-  flex: 1 1 90px;
+.form-inline > select,
+.form-inline > .iso-input-wrap {
+  flex: 1 1 95px;
   min-width: 0;
 }
 
@@ -832,6 +1365,16 @@ button {
 }
 
 .backup-bar {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dev-bar {
   padding: 16px 0 8px;
   display: flex;
   align-items: center;
@@ -871,13 +1414,18 @@ button {
 /* ============================================================
    Adaptación Mobile & Tablet
    ============================================================ */
-@media (max-width: 820px) {
+@media (max-width: 860px) {
   .workspace {
     grid-template-columns: 1fr;
     gap: 20px;
   }
 
-  .dcc-grid {
+  .rates-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dcc-grid-two,
+  .unit-rows {
     grid-template-columns: 1fr;
     gap: 12px;
   }
@@ -897,15 +1445,14 @@ button {
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    border-right: 1px solid var(--rule);
   }
   .rates-strip::-webkit-scrollbar { display: none; }
 
   .rate-cell,
   .skeleton-cell {
-    flex: 0 0 146px;
+    flex: 0 0 152px;
     scroll-snap-align: start;
-    border-right: 1px solid var(--rule);
-    border-bottom: none;
   }
 
   .conversion-row {
@@ -941,6 +1488,16 @@ button {
 </style>
 </head>
 <body>
+
+<!-- Alerta flotante de dos fases: parpadeo 2.2s -> fijo 4.5s -> pasa a bandeja como perdida si no se cierra -->
+<div id="stale-popup" class="stale-popup" role="alert">
+  <div class="stale-popup-inner">
+    <span class="stale-popup-title" id="stale-popup-title">Cotizaciones desactualizadas (+72 hs)</span>
+    <span class="stale-popup-desc" id="stale-popup-desc">Estás viendo tasas guardadas hace más de 3 días.</span>
+  </div>
+  <button type="button" class="stale-popup-close" onclick="dismissStalePopupManual()" aria-label="Cerrar aviso">×</button>
+</div>
+
 <div class="container">
 
   <!-- Nivel 1: Cabecera operativa -->
@@ -960,13 +1517,32 @@ button {
       <button class="btn-ghost btn-sm" onclick="refreshRates()">
         <span id="refresh-icon">&#8635;</span> Actualizar
       </button>
+
+      <!-- Centro de notificaciones con contador de perdidas -->
+      <div class="notif-wrapper" id="notif-wrapper">
+        <button type="button" class="notif-trigger" onclick="toggleNotifDropdown(event)" aria-label="Centro de notificaciones" aria-expanded="false" id="notif-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span class="notif-badge" id="notif-badge" title="Notificaciones perdidas">0</span>
+        </button>
+
+        <div class="notif-dropdown" id="notif-dropdown" role="region" aria-label="Historial de notificaciones">
+          <div class="notif-dd-head">
+            <span class="label-caps" style="color:var(--ink);">Notificaciones</span>
+            <button type="button" class="btn-danger" style="padding:2px 6px;min-height:26px;font-size:11px;" onclick="clearAllNotifications()">Limpiar todo</button>
+          </div>
+          <div class="notif-dd-list" id="notif-dd-list"></div>
+        </div>
+      </div>
     </div>
   </header>
 
   <!-- Nivel 2: Tira de cotizaciones -->
   <section class="ticker-strip" aria-label="Cotizaciones de referencia">
     <div class="strip-head">
-      <span class="label-caps">Referencia · Base 1 USD</span>
+      <span class="label-caps">Referencia · Base USD 1,00</span>
       <span class="label-caps" id="scroll-hint" style="display:none;">Deslizá &rarr;</span>
     </div>
     <div id="rates-grid" class="rates-strip"></div>
@@ -978,22 +1554,28 @@ button {
       <div class="field">
         <label for="amount">Monto o cálculo</label>
         <div class="amount-unit">
-          <input
-            type="text"
-            id="amount"
-            class="mono"
-            value="0"
-            placeholder="0,00"
-            inputmode="decimal"
-            autocomplete="off"
-            onfocus="selectAllAmount(this)"
-            onclick="selectAllAmount(this)"
-            onmouseup="preventDeselect(event)"
-            onkeydown="handleAmountKeydown(event)"
-            oninput="handleAmountInput(this)"
-            onblur="finalizeAmountFormat(this)"
-          >
-          <div class="calc-toolbar" role="group" aria-label="Operadores matemáticos">
+          <!-- [SPEC: ISO-4217-DISPLAY] Prefijo ISO fijo a la izquierda del monto ingresado -->
+          <div class="amount-main-box">
+            <span class="amount-iso-badge" id="amount-iso-badge">USD</span>
+            <input
+              type="text"
+              id="amount"
+              class="mono"
+              value="0"
+              placeholder="0,00"
+              inputmode="decimal"
+              autocomplete="off"
+              onfocus="selectAllAmount(this)"
+              onclick="selectAllAmount(this)"
+              onmouseup="preventDeselect(event)"
+              onkeydown="handleAmountKeydown(event)"
+              oninput="handleAmountInput(this)"
+              onblur="finalizeAmountFormat(this)"
+            >
+          </div>
+          <div class="calc-toolbar" role="group" aria-label="Ceros rápidos y operadores">
+            <button type="button" class="btn-zeros" onmousedown="event.preventDefault()" onclick="insertZeros('00')">00</button>
+            <button type="button" class="btn-zeros" onmousedown="event.preventDefault()" onclick="insertZeros('000')">000</button>
             <button type="button" onmousedown="event.preventDefault()" onclick="insertOperator('+')">+</button>
             <button type="button" onmousedown="event.preventDefault()" onclick="insertOperator('-')">−</button>
             <button type="button" onmousedown="event.preventDefault()" onclick="insertOperator('*')">×</button>
@@ -1016,13 +1598,19 @@ button {
     <div class="results-pane">
       <div class="results-header">
         <span class="label-caps">Equivalencias · Tocá para copiar</span>
-        <span class="label-caps" id="active-base-label">Origen USD</span>
+        <div class="tip-strip" role="group" aria-label="Propina o impuesto rápido">
+          <span class="label-caps" style="margin-right:4px;">Propina:</span>
+          <button type="button" class="tip-chip active" data-tip="0" onclick="setTipPercent(0)">0%</button>
+          <button type="button" class="tip-chip" data-tip="10" onclick="setTipPercent(10)">+10%</button>
+          <button type="button" class="tip-chip" data-tip="15" onclick="setTipPercent(15)">+15%</button>
+          <button type="button" class="tip-chip" data-tip="20" onclick="setTipPercent(20)">+20%</button>
+        </div>
       </div>
       <div id="conversion-results"></div>
     </div>
   </main>
 
-  <!-- Nivel 4: Comparador de cobro con tarjeta -->
+  <!-- Nivel 4: Comparador de pago con tarjeta -->
   <section class="accordion-block">
     <button class="accordion-toggle" type="button" onclick="toggleSection('dcc')" aria-expanded="false" id="dcc-btn">
       <span class="accordion-title">Comparador de pago con tarjeta</span>
@@ -1033,42 +1621,102 @@ button {
       <div class="accordion-inner">
         <div class="dcc-body">
           <p class="section-subtitle">
-            Compará si te conviene pagar en la moneda local del comercio (<strong id="dcc-subtitle-cur" class="mono">USD</strong>) dejando que convierta tu tarjeta, o aceptar el monto convertido que te ofrece el posnet.
+            Compará pagar en la moneda local del comercio (<strong id="dcc-subtitle-cur" class="mono">USD</strong>) más el recargo de tu tarjeta frente al monto directo que te ofrece el posnet.
           </p>
 
-          <div class="dcc-grid">
+          <div class="dcc-grid-two">
             <div class="field">
-              <label for="dcc-local-amount">Importe en moneda local</label>
-              <div class="dcc-local-box">
-                <input type="number" id="dcc-local-amount" class="mono" placeholder="1500" step="any" inputmode="decimal" oninput="evaluateDcc()">
-                <span class="dcc-cur-badge" id="dcc-local-badge">USD</span>
+              <label for="dcc-local-amount">1. Pagando en moneda local (+ % tarjeta)</label>
+              <!-- [SPEC: ISO-4217-DISPLAY] Prefijo ISO a la izquierda del importe local -->
+              <div class="dcc-coupled-box">
+                <span class="iso-prefix-badge" id="dcc-local-badge">USD</span>
+                <input type="text" id="dcc-local-amount" class="mono" placeholder="1.500,00" inputmode="decimal" autocomplete="off" onkeydown="handleFormattedKeydown(event)" oninput="handleFormattedNumberInput(this); evaluateDcc()">
+                <div class="dcc-fee-slot" title="Porcentaje de comisión o impuesto de tu tarjeta">
+                  <span>+%</span>
+                  <input type="text" id="dcc-card-fee" class="mono" value="0" inputmode="decimal" autocomplete="off" aria-label="Recargo porcentual de tu tarjeta" onkeydown="handleFormattedKeydown(event)" oninput="handleFormattedNumberInput(this); saveCardFeeAndEvaluate()">
+                </div>
               </div>
             </div>
 
             <div class="field">
-              <label for="dcc-offer-amount">Oferta del comercio / POS</label>
+              <label for="dcc-offer-amount">2. Oferta del comercio / POS</label>
+              <!-- [SPEC: ISO-4217-DISPLAY] Selector ISO a la izquierda del monto ofrecido -->
               <div class="dcc-offer-group">
-                <input type="number" id="dcc-offer-amount" class="mono" placeholder="88,00" step="any" inputmode="decimal" oninput="evaluateDcc()">
-                <select id="dcc-offer-cur" onchange="evaluateDcc()"></select>
+                <select id="dcc-offer-cur" onchange="evaluateDcc()" aria-label="Divisa ofrecida por el comercio"></select>
+                <input type="text" id="dcc-offer-amount" class="mono" placeholder="88,00" inputmode="decimal" autocomplete="off" onkeydown="handleFormattedKeydown(event)" oninput="handleFormattedNumberInput(this); evaluateDcc()">
               </div>
-            </div>
-
-            <div class="field">
-              <label for="dcc-card-fee">Recargo de tu tarjeta (%)</label>
-              <input type="number" id="dcc-card-fee" class="mono" value="0" step="0.5" inputmode="decimal" oninput="saveCardFeeAndEvaluate()">
             </div>
           </div>
 
           <div class="dcc-verdict" id="dcc-verdict">
-            <span class="dcc-verdict-title" id="dcc-verdict-title">Ingresá el importe local y la oferta del posnet</span>
-            <span class="dcc-verdict-detail" id="dcc-verdict-detail">El recargo porcentual se suma al pago en moneda local para reflejar el costo real de tu tarjeta.</span>
+            <span class="dcc-verdict-title" id="dcc-verdict-title">Ingresá ambos montos para comparar</span>
+            <span class="dcc-verdict-detail" id="dcc-verdict-detail">El +% de tu tarjeta se aplica sobre el pago en moneda local antes de compararlo contra la oferta del posnet.</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Nivel 5: Guía rápida de bolsillo -->
+  <!-- Nivel 5: Comparador de precio por unidad -->
+  <section class="accordion-block">
+    <button class="accordion-toggle" type="button" onclick="toggleSection('unit')" aria-expanded="false" id="unit-btn">
+      <span class="accordion-title">Comparador de precio por unidad</span>
+      <span class="chevron" id="unit-icon">&#9660;</span>
+    </button>
+
+    <div class="accordion-drawer" id="unit-content">
+      <div class="accordion-inner">
+        <div class="unit-body">
+          <p class="section-subtitle">
+            Calculá cuánto cuesta cada unidad en <strong id="unit-subtitle-cur" class="mono">USD</strong>, subilo al conversor superior o compará dos presentaciones distintas.
+          </p>
+
+          <div class="unit-rows">
+            <!-- Producto A -->
+            <div class="unit-card">
+              <div class="unit-card-head">
+                <span class="label-caps" style="color:var(--ink);">Producto A</span>
+              </div>
+              <div class="unit-inputs">
+                <!-- [SPEC: ISO-4217-DISPLAY] Prefijo ISO a la izquierda del precio -->
+                <div class="iso-input-wrap">
+                  <span class="iso-prefix-badge unit-iso-badge">USD</span>
+                  <input type="text" id="unit-a-price" class="mono" placeholder="Precio" inputmode="decimal" autocomplete="off" onkeydown="handleFormattedKeydown(event)" oninput="handleFormattedNumberInput(this); evaluateUnitPrices()">
+                </div>
+                <input type="text" id="unit-a-qty" class="mono" placeholder="Cantidad" inputmode="decimal" autocomplete="off" onkeydown="handleFormattedKeydown(event)" oninput="handleFormattedNumberInput(this); evaluateUnitPrices()">
+              </div>
+              <div class="unit-card-foot">
+                <span class="unit-result-value mono" id="unit-a-res">—</span>
+                <button type="button" class="btn-ghost btn-sm" onclick="exportUnitToConverter('a')">Subir al conversor</button>
+              </div>
+            </div>
+
+            <!-- Producto B (opcional para comparar) -->
+            <div class="unit-card">
+              <div class="unit-card-head">
+                <span class="label-caps" style="color:var(--ink);">Producto B (opcional)</span>
+              </div>
+              <div class="unit-inputs">
+                <div class="iso-input-wrap">
+                  <span class="iso-prefix-badge unit-iso-badge">USD</span>
+                  <input type="text" id="unit-b-price" class="mono" placeholder="Precio" inputmode="decimal" autocomplete="off" onkeydown="handleFormattedKeydown(event)" oninput="handleFormattedNumberInput(this); evaluateUnitPrices()">
+                </div>
+                <input type="text" id="unit-b-qty" class="mono" placeholder="Cantidad" inputmode="decimal" autocomplete="off" onkeydown="handleFormattedKeydown(event)" oninput="handleFormattedNumberInput(this); evaluateUnitPrices()">
+              </div>
+              <div class="unit-card-foot">
+                <span class="unit-result-value mono" id="unit-b-res">—</span>
+                <button type="button" class="btn-ghost btn-sm" onclick="exportUnitToConverter('b')">Subir al conversor</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="unit-verdict" id="unit-verdict"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Nivel 6: Guía rápida de bolsillo -->
   <section class="accordion-block">
     <button class="accordion-toggle" type="button" onclick="toggleSection('pocket')" aria-expanded="false" id="pocket-btn">
       <span class="accordion-title">Guía rápida de bolsillo</span>
@@ -1079,7 +1727,7 @@ button {
       <div class="accordion-inner">
         <div class="pocket-guide-body">
           <p class="section-subtitle">
-            Regla mnemotécnica para calcular precios en la cabeza y tabla de montos redondos listos para mirar de reojo.
+            Regla mnemotécnica para estimar precios en la cabeza y tabla de montos redondos listos para mirar de reojo.
           </p>
 
           <div class="pocket-controls">
@@ -1103,7 +1751,43 @@ button {
     </div>
   </section>
 
-  <!-- Nivel 6: Configuración y respaldo -->
+  <!-- Nivel 7: Ficha técnica ISO 4217 y denominaciones (Wikidata) -->
+  <section class="accordion-block">
+    <button class="accordion-toggle" type="button" onclick="toggleSection('isosheet')" aria-expanded="false" id="isosheet-btn">
+      <span class="accordion-title">Ficha ISO 4217 y denominaciones</span>
+      <span class="chevron" id="isosheet-icon">&#9660;</span>
+    </button>
+
+    <div class="accordion-drawer" id="isosheet-content">
+      <div class="accordion-inner">
+        <div class="iso-sheet-body">
+          <p class="section-subtitle">
+            Estándar oficial ISO 4217 (código numérico, subunidad y decimales) más billetes y monedas obtenidos automáticamente desde Wikidata y guardados offline.
+          </p>
+
+          <div class="iso-sheet-head">
+            <span class="label-caps">Divisa inspeccionada</span>
+            <div class="iso-sheet-controls">
+              <select id="iso-sheet-select" onchange="renderIsoSheet()"></select>
+              <button type="button" class="btn-ghost btn-sm" onclick="fetchWikidataDenominations(document.getElementById('iso-sheet-select').value, true)">Actualizar ficha</button>
+            </div>
+          </div>
+
+          <div class="iso-meta-grid" id="iso-meta-grid"></div>
+
+          <div class="denom-panel" id="denom-panel">
+            <div class="denom-status-row">
+              <span class="label-caps" style="color:var(--ink);">Billetes y monedas (Wikidata)</span>
+              <span class="status-dot" id="wd-status-dot"></span>
+            </div>
+            <div id="denom-content"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Nivel 8: Configuración y respaldo -->
   <section class="accordion-block">
     <button class="accordion-toggle" type="button" onclick="toggleSection('settings')" aria-expanded="false" id="settings-btn">
       <span class="accordion-title">Configuración y respaldo</span>
@@ -1126,10 +1810,13 @@ button {
           </div>
 
           <div class="field">
-            <label for="manual-currency">Cotización manual (por 1 USD)</label>
+            <label for="manual-currency">Cotización manual (por USD 1,00)</label>
             <div class="form-inline">
-              <select id="manual-currency"></select>
-              <input type="number" id="manual-rate" class="mono" placeholder="0,00" step="any" inputmode="decimal" onfocus="selectAllAmount(this)" onmouseup="preventDeselect(event)">
+              <select id="manual-currency" onchange="syncManualRateBadge()"></select>
+              <div class="iso-input-wrap">
+                <span class="iso-prefix-badge" id="manual-rate-badge">ISO</span>
+                <input type="text" id="manual-rate" class="mono" placeholder="0,00" inputmode="decimal" autocomplete="off" onfocus="selectAllAmount(this)" onmouseup="preventDeselect(event)" onkeydown="handleFormattedKeydown(event)" oninput="handleFormattedNumberInput(this)">
+              </div>
               <button class="btn-accent btn-sm" onclick="setManualRate()">Fijar</button>
               <button class="btn-ghost btn-sm" onclick="clearManualRate()">Quitar</button>
             </div>
@@ -1165,13 +1852,21 @@ button {
         <div class="backup-bar">
           <div>
             <span class="label-caps" style="display:block;color:var(--ink);">Respaldo offline</span>
-            <span style="font-size:12px;color:var(--ink-muted);">Guardá o restaurá tus divisas y tasas manuales en un archivo JSON.</span>
+            <span style="font-size:12px;color:var(--ink-muted);">Guardá o restaurá tus divisas, tasas, fichas ISO y notificaciones en un JSON.</span>
           </div>
           <div class="backup-actions">
             <button type="button" class="btn-ghost btn-sm" onclick="exportBackup()">Exportar JSON</button>
             <button type="button" class="btn-ghost btn-sm" onclick="document.getElementById('import-file').click()">Importar JSON</button>
             <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
           </div>
+        </div>
+
+        <div class="dev-bar">
+          <div>
+            <span class="label-caps" style="display:block;color:var(--ink);">Control de desarrollador · Solo prueba</span>
+            <span style="font-size:12px;color:var(--ink-muted);">Simula la alerta de tasas viejas (+72h): parpadea, queda fija y si no la cerrás pasa a perdidas.</span>
+          </div>
+          <button type="button" class="btn-ghost btn-sm" onclick="triggerStalePopup(true)">Probar alerta de tasas viejas (Prueba)</button>
         </div>
       </div>
     </div>
@@ -1182,8 +1877,28 @@ button {
 <div id="status-message" class="toast" role="status" aria-live="polite"></div>
 
 <script>
-const STORAGE_KEY = 'currency_converter_state_v2';
+const STORAGE_KEY = 'currency_converter_state_v3';
 const LOCALE = 'es-AR';
+const STALE_THRESHOLD_MS = 72 * 60 * 60 * 1000;
+
+/* ==========================================================================
+   [SPEC: ISO-4217-CATALOG]
+   Catálogo base embebido + sincronización automática del estándar global
+   ISO 4217 (~35 KB) y cacheo de denominaciones desde Wikidata.
+   ========================================================================== */
+const EMBEDDED_ISO_META = {
+  USD: { code: 'USD', num: '840', name: 'Dólar estadounidense', symbol: '$', unit: 'Dólar', subunit: 'Centavo', fraction: 100, decimals: 2 },
+  ARS: { code: 'ARS', num: '032', name: 'Peso argentino', symbol: '$', unit: 'Peso', subunit: 'Centavo', fraction: 100, decimals: 2 },
+  EUR: { code: 'EUR', num: '978', name: 'Euro', symbol: '€', unit: 'Euro', subunit: 'Céntimo', fraction: 100, decimals: 2 },
+  MXN: { code: 'MXN', num: '484', name: 'Peso mexicano', symbol: '$', unit: 'Peso', subunit: 'Centavo', fraction: 100, decimals: 2 },
+  BRL: { code: 'BRL', num: '986', name: 'Real brasileño', symbol: 'R$', unit: 'Real', subunit: 'Centavo', fraction: 100, decimals: 2 },
+  JPY: { code: 'JPY', num: '392', name: 'Yen japonés', symbol: '¥', unit: 'Yen', subunit: 'Sen', fraction: 100, decimals: 0 },
+  GBP: { code: 'GBP', num: '826', name: 'Libra esterlina', symbol: '£', unit: 'Libra', subunit: 'Penique', fraction: 100, decimals: 2 },
+  CLP: { code: 'CLP', num: '152', name: 'Peso chileno', symbol: '$', unit: 'Peso', subunit: 'Centavo', fraction: 100, decimals: 0 },
+  UYU: { code: 'UYU', num: '858', name: 'Peso uruguayo', symbol: '$U', unit: 'Peso', subunit: 'Centésimo', fraction: 100, decimals: 2 },
+  PYG: { code: 'PYG', num: '600', name: 'Guaraní paraguayo', symbol: '₲', unit: 'Guaraní', subunit: 'Céntimo', fraction: 100, decimals: 0 },
+  BTN: { code: 'BTN', num: '064', name: 'Ngultrum butanés', symbol: 'Nu.', unit: 'Ngultrum', subunit: 'Chetrum', fraction: 100, decimals: 2 }
+};
 
 function storageAvailable() {
   try { const x = '__t__'; localStorage.setItem(x, x); localStorage.removeItem(x); return true; }
@@ -1204,20 +1919,317 @@ let config = {
   customPairs: [],
   cardFeePercent: 0,
   dccExpanded: false,
+  unitExpanded: false,
   pocketExpanded: false,
+  isosheetExpanded: false,
   settingsExpanded: false
 };
 
 let exchangeRates = {};
 let cachedRates = {};
+let isoCatalogCache = { ...EMBEDDED_ISO_META };
+let wikidataCache = {}; // { [ISO]: { status: 'ok'|'empty'|'offline', banknotes: number[], coins: number[], updatedAt: string } }
+let notifications = []; // { id: string, title: string, desc: string, createdAt: string, missed: boolean }
 let lastUpdate = null;
 let lastCacheUpdate = null;
 let isOffline = false;
 let currentOriginCurrency = 'USD';
+let activeTipPercent = 0;
+let unitNormalizedValues = { a: NaN, b: NaN };
 
-/* ============================================================
-   Evaluador matemático seguro (+ - * /) y formateo regional
-   ============================================================ */
+let staleBlinkTimer = null;
+let staleArchiveTimer = null;
+let activeBannerPayload = null;
+let notifAgeTicker = null;
+
+/* ==========================================================================
+   [SPEC: NOTIFICATION-CENTER]
+   Ciclo de vida de alerta urgente:
+   1. Parpadeo 2.2s (.blinking)
+   2. Visible estático sin titilar 4.5s para lectura
+   3. Si no se cerró con 'x', pasa automáticamente al dropdown como 'perdida'
+   ========================================================================== */
+function triggerStalePopup(isTest = false) {
+  const popup = document.getElementById('stale-popup');
+  const titleEl = document.getElementById('stale-popup-title');
+  const descEl = document.getElementById('stale-popup-desc');
+  if (!popup) return;
+
+  const titleText = 'Cotizaciones desactualizadas (+72 hs)';
+  let descText = 'Estás viendo tasas guardadas hace más de 3 días.';
+
+  if (isTest) {
+    descText = '[PRUEBA] Las tasas guardadas superan las 72 horas sin actualizarse.';
+  } else if (lastCacheUpdate) {
+    const hours = Math.floor((Date.now() - lastCacheUpdate.getTime()) / 3600000);
+    descText = `Última sincronización hace ${hours} horas. Conectate para actualizar antes de operar.`;
+  }
+
+  activeBannerPayload = {
+    id: 'notif_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    title: titleText,
+    desc: descText,
+    createdAt: new Date().toISOString()
+  };
+
+  titleEl.textContent = titleText;
+  descEl.textContent = descText;
+
+  clearTimeout(staleBlinkTimer);
+  clearTimeout(staleArchiveTimer);
+
+  popup.classList.remove('active', 'blinking');
+  void popup.offsetWidth;
+  popup.classList.add('active', 'blinking');
+
+  // Fase 2: tras 2.2s deja de parpadear y queda fija para lectura
+  staleBlinkTimer = setTimeout(() => {
+    popup.classList.remove('blinking');
+  }, 2200);
+
+  // Fase 3: tras 6.7s totales sin cierre manual, se mueve a la bandeja como perdida
+  staleArchiveTimer = setTimeout(() => {
+    archiveMissedBanner();
+  }, 6700);
+}
+
+function dismissStalePopupManual() {
+  const popup = document.getElementById('stale-popup');
+  clearTimeout(staleBlinkTimer);
+  clearTimeout(staleArchiveTimer);
+  activeBannerPayload = null;
+  if (popup) popup.classList.remove('active', 'blinking');
+}
+
+function archiveMissedBanner() {
+  const popup = document.getElementById('stale-popup');
+  clearTimeout(staleBlinkTimer);
+  clearTimeout(staleArchiveTimer);
+  if (popup) popup.classList.remove('active', 'blinking');
+
+  if (activeBannerPayload) {
+    notifications.unshift({
+      ...activeBannerPayload,
+      missed: true
+    });
+    if (notifications.length > 40) notifications = notifications.slice(0, 40);
+    activeBannerPayload = null;
+    saveConfig();
+    renderNotificationCenter();
+  }
+}
+
+function formatRelativeAge(isoDateStr) {
+  const diffMs = Math.max(0, Date.now() - new Date(isoDateStr).getTime());
+  const sec = Math.floor(diffMs / 1000);
+  if (sec < 60) return `hace ${sec}s`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `hace ${min} min`;
+  const hrs = Math.floor(min / 60);
+  if (hrs < 24) return `hace ${hrs} h`;
+  const days = Math.floor(hrs / 24);
+  return `hace ${days} d`;
+}
+
+function renderNotificationCenter() {
+  const badge = document.getElementById('notif-badge');
+  const list = document.getElementById('notif-dd-list');
+  if (!badge || !list) return;
+
+  const missedCount = notifications.filter(n => n.missed).length;
+  if (missedCount > 0) {
+    badge.textContent = missedCount > 99 ? '99+' : String(missedCount);
+    badge.classList.add('visible');
+  } else {
+    badge.textContent = '0';
+    badge.classList.remove('visible');
+  }
+
+  if (notifications.length === 0) {
+    list.innerHTML = '<div class="notif-empty">No hay notificaciones registradas.</div>';
+    return;
+  }
+
+  list.innerHTML = notifications.map(n => `
+    <div class="notif-item ${n.missed ? 'was-missed' : ''}">
+      <div>
+        <div class="notif-item-top">
+          <span class="notif-item-title">${escapeHtml(n.title)}</span>
+          ${n.missed ? '<span class="notif-missed-tag">Perdida</span>' : ''}
+          <span class="notif-age">${formatRelativeAge(n.createdAt)}</span>
+        </div>
+        <div class="notif-item-desc">${escapeHtml(n.desc)}</div>
+      </div>
+      <button type="button" class="notif-del-btn" onclick="deleteNotification('${n.id}')" title="Eliminar notificación" aria-label="Eliminar notificación">×</button>
+    </div>
+  `).join('');
+}
+
+function toggleNotifDropdown(e) {
+  if (e) e.stopPropagation();
+  const dd = document.getElementById('notif-dropdown');
+  const btn = document.getElementById('notif-btn');
+  const willOpen = !dd.classList.contains('open');
+
+  dd.classList.toggle('open', willOpen);
+  btn.setAttribute('aria-expanded', String(willOpen));
+
+  if (willOpen) {
+    // Al abrir la bandeja, el usuario revisa las perdidas y se reinicia el contador
+    let changed = false;
+    notifications.forEach(n => {
+      if (n.missed) {
+        n.missed = false;
+        changed = true;
+      }
+    });
+    if (changed) saveConfig();
+    renderNotificationCenter();
+  }
+}
+
+function deleteNotification(id) {
+  notifications = notifications.filter(n => n.id !== id);
+  saveConfig();
+  renderNotificationCenter();
+}
+
+function clearAllNotifications() {
+  notifications = [];
+  saveConfig();
+  renderNotificationCenter();
+}
+
+function checkStaleCacheOnBoot() {
+  if (!lastCacheUpdate) return;
+  if (Date.now() - lastCacheUpdate.getTime() > STALE_THRESHOLD_MS) {
+    triggerStalePopup(false);
+  }
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* ==========================================================================
+   [SPEC: ISO-4217-DISPLAY]
+   Helpers de formato ISO 4217 (decimales oficiales por moneda + prefijo ISO)
+   ========================================================================== */
+const isoDecimalsCache = {};
+function getIsoDecimals(currency) {
+  if (isoDecimalsCache[currency] !== undefined) return isoDecimalsCache[currency];
+  if (isoCatalogCache[currency] && typeof isoCatalogCache[currency].decimals === 'number') {
+    isoDecimalsCache[currency] = isoCatalogCache[currency].decimals;
+    return isoDecimalsCache[currency];
+  }
+  try {
+    const opts = new Intl.NumberFormat(LOCALE, { style: 'currency', currency }).resolvedOptions();
+    isoDecimalsCache[currency] = opts.maximumFractionDigits ?? 2;
+  } catch (_) {
+    isoDecimalsCache[currency] = 2;
+  }
+  return isoDecimalsCache[currency];
+}
+
+function formatIsoNumericValue(value, currency) {
+  const decimals = getIsoDecimals(currency);
+  const factor = Math.pow(10, decimals);
+  const rounded = Math.round((Number(value) + Number.EPSILON) * factor) / factor;
+  return new Intl.NumberFormat(LOCALE, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }).format(rounded);
+}
+
+/**
+ * [SPEC: ISO-4217-DISPLAY]
+ * Renderiza SIEMPRE el código ISO a la izquierda en gris (.iso-tag)
+ * seguido del monto formateado con los decimales oficiales ISO 4217.
+ */
+function renderIsoMoneyHTML(value, currency) {
+  const formatted = formatIsoNumericValue(value, currency);
+  return `<span class="iso-money"><span class="iso-tag">${escapeHtml(currency)}</span><span class="iso-val">${formatted}</span></span>`;
+}
+
+function formatPlainTwoDecimals(value) {
+  const rounded = Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+  return new Intl.NumberFormat(LOCALE, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(rounded);
+}
+
+/* ==========================================================================
+   Formateo regional unificado en inputs (miles con punto, decimales con coma)
+   ========================================================================== */
+function parseRegionalNumber(raw) {
+  const str = String(raw || '').trim();
+  if (!str) return NaN;
+  const normalized = str.replace(/\./g, '').replace(/,/g, '.').replace(/\s+/g, '');
+  return parseFloat(normalized);
+}
+
+function formatNumberToken(token) {
+  const commaIdx = token.indexOf(',');
+  let intPart = commaIdx >= 0 ? token.slice(0, commaIdx) : token;
+  let decPart = commaIdx >= 0 ? token.slice(commaIdx + 1).replace(/,/g, '').slice(0, 3) : null;
+
+  intPart = intPart.replace(/^0+(?=\d)/, '');
+  if (intPart === '' && decPart !== null) intPart = '0';
+
+  const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return decPart !== null ? `${formattedInt},${decPart}` : formattedInt;
+}
+
+function handleFormattedKeydown(e) {
+  if (e.key === '.') {
+    e.preventDefault();
+    const el = e.target;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    const before = el.value.slice(0, start);
+    const after = el.value.slice(end);
+    if ((before + after).includes(',')) return;
+
+    el.value = before + ',' + after;
+    const nextPos = start + 1;
+    try { el.setSelectionRange(nextPos, nextPos); } catch (_) {}
+    handleFormattedNumberInput(el);
+  }
+}
+
+function handleFormattedNumberInput(el) {
+  const cursor = el.selectionStart ?? el.value.length;
+  let sigBefore = 0;
+  for (let i = 0; i < cursor; i++) {
+    if (/[0-9,]/.test(el.value[i])) sigBefore++;
+  }
+
+  let cleaned = el.value.replace(/\./g, '').replace(/[^0-9,]/g, '');
+  const firstComma = cleaned.indexOf(',');
+  if (firstComma >= 0) {
+    cleaned = cleaned.slice(0, firstComma + 1) + cleaned.slice(firstComma + 1).replace(/,/g, '');
+  }
+
+  const formatted = cleaned ? formatNumberToken(cleaned) : '';
+  let newCursor = 0;
+  let sigSeen = 0;
+  while (newCursor < formatted.length && sigSeen < sigBefore) {
+    if (/[0-9,]/.test(formatted[newCursor])) sigSeen++;
+    newCursor++;
+  }
+
+  el.value = formatted;
+  try { el.setSelectionRange(newCursor, newCursor); } catch (_) {}
+}
+
+/* ==========================================================================
+   Evaluador matemático seguro (+ - * /) para campo principal
+   ========================================================================== */
 function evaluateMathExpression(raw) {
   const str = String(raw || '').trim();
   if (!str) return { value: NaN, isExpression: false };
@@ -1281,18 +2293,6 @@ function evaluateMathExpression(raw) {
   return { value: total, isExpression: true };
 }
 
-function formatNumberToken(token) {
-  const commaIdx = token.indexOf(',');
-  let intPart = commaIdx >= 0 ? token.slice(0, commaIdx) : token;
-  let decPart = commaIdx >= 0 ? token.slice(commaIdx + 1).replace(/,/g, '').slice(0, 2) : null;
-
-  intPart = intPart.replace(/^0+(?=\d)/, '');
-  if (intPart === '' && decPart !== null) intPart = '0';
-
-  const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return decPart !== null ? `${formattedInt},${decPart}` : formattedInt;
-}
-
 function formatInputLive(rawValue, cursorPos) {
   let sigBeforeCursor = 0;
   for (let i = 0; i < cursorPos; i++) {
@@ -1310,6 +2310,26 @@ function formatInputLive(rawValue, cursorPos) {
   }
 
   return { formatted, newCursor };
+}
+
+function insertZeros(zeros) {
+  const el = document.getElementById('amount');
+  if (document.activeElement !== el) el.focus();
+
+  const start = el.selectionStart ?? el.value.length;
+  const end = el.selectionEnd ?? el.value.length;
+  const isFullSelection = start === 0 && end === el.value.length;
+
+  let raw = isFullSelection ? el.value : (el.value.slice(0, start) + zeros + el.value.slice(end));
+  if (isFullSelection) {
+    raw = (el.value === '0' || el.value === '') ? '0' : el.value + zeros;
+  }
+
+  const cursorTarget = isFullSelection ? raw.length : (start + zeros.length);
+  const { formatted, newCursor } = formatInputLive(raw, cursorTarget);
+  el.value = formatted;
+  try { el.setSelectionRange(newCursor, newCursor); } catch (_) {}
+  convertCurrency();
 }
 
 function insertOperator(op) {
@@ -1382,11 +2402,15 @@ function finalizeAmountFormat(el) {
     return;
   }
 
-  const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
+  const cur = document.getElementById('from-currency').value || 'USD';
+  const dec = getIsoDecimals(cur);
+  const factor = Math.pow(10, dec);
+  const rounded = Math.round((value + Number.EPSILON) * factor) / factor;
   const hasDecimals = rounded % 1 !== 0;
+
   el.value = new Intl.NumberFormat(LOCALE, {
-    minimumFractionDigits: hasDecimals ? 2 : 0,
-    maximumFractionDigits: 2
+    minimumFractionDigits: hasDecimals ? dec : 0,
+    maximumFractionDigits: dec
   }).format(rounded);
   convertCurrency();
 }
@@ -1411,12 +2435,12 @@ function updateScrollHint() {
   hint.style.display = grid.scrollWidth > grid.clientWidth + 4 ? 'inline' : 'none';
 }
 
-/* ============================================================
+/* ==========================================================================
    Persistencia local y respaldo JSON
-   ============================================================ */
+   ========================================================================== */
 function loadConfig() {
   if (storageAvailable()) {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('currency_converter_state_v1');
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('currency_converter_state_v2');
     if (raw) {
       try {
         const saved = JSON.parse(raw);
@@ -1425,6 +2449,9 @@ function loadConfig() {
           if (saved.config.currencies) config.currencies = { ...config.currencies, ...saved.config.currencies };
         }
         if (saved.cachedRates) cachedRates = { ...saved.cachedRates };
+        if (saved.isoCatalogCache) isoCatalogCache = { ...EMBEDDED_ISO_META, ...saved.isoCatalogCache };
+        if (saved.wikidataCache) wikidataCache = { ...saved.wikidataCache };
+        if (Array.isArray(saved.notifications)) notifications = saved.notifications;
         if (saved.lastCacheUpdate) lastCacheUpdate = new Date(saved.lastCacheUpdate);
       } catch (_) {}
     }
@@ -1441,6 +2468,9 @@ function saveConfig() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         config,
         cachedRates,
+        isoCatalogCache,
+        wikidataCache,
+        notifications,
         lastCacheUpdate: lastCacheUpdate ? lastCacheUpdate.toISOString() : null
       }));
     } catch (_) {}
@@ -1459,6 +2489,9 @@ function exportBackup() {
     exportedAt: new Date().toISOString(),
     config,
     cachedRates,
+    isoCatalogCache,
+    wikidataCache,
+    notifications,
     lastCacheUpdate: lastCacheUpdate ? lastCacheUpdate.toISOString() : null
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1484,6 +2517,9 @@ function importBackup(event) {
         cachedRates = data.cachedRates;
         exchangeRates = { ...cachedRates };
       }
+      if (data.isoCatalogCache) isoCatalogCache = { ...EMBEDDED_ISO_META, ...data.isoCatalogCache };
+      if (data.wikidataCache) wikidataCache = data.wikidataCache;
+      if (Array.isArray(data.notifications)) notifications = data.notifications;
       if (data.lastCacheUpdate) {
         lastCacheUpdate = new Date(data.lastCacheUpdate);
         lastUpdate = lastCacheUpdate;
@@ -1495,8 +2531,10 @@ function importBackup(event) {
       updateRatesDisplay(true);
       convertCurrency();
       updatePocketGuide();
-      syncDccOriginDisplay();
-      showStatus('Configuración y tasas restauradas');
+      renderIsoSheet();
+      renderNotificationCenter();
+      syncOriginDependentViews();
+      showStatus('Configuración y caché restaurados');
     } catch (_) {
       showStatus('El archivo seleccionado no es un respaldo válido');
     }
@@ -1505,9 +2543,247 @@ function importBackup(event) {
   reader.readAsText(file);
 }
 
-/* ============================================================
+/* ==========================================================================
+   Catálogo ISO 4217 global y consulta automática a Wikidata (denominaciones)
+   ========================================================================== */
+async function syncGlobalIsoCatalog() {
+  if (!navigator.onLine) return;
+  try {
+    const res = await fetch('https://cdn.jsdelivr.net/gh/ourworldincode/currency@main/currencies.json');
+    if (!res.ok) return;
+    const raw = await res.json();
+    let updated = false;
+
+    Object.keys(raw).forEach(code => {
+      const item = raw[code];
+      if (!item || typeof item !== 'object') return;
+      const existing = isoCatalogCache[code] || {};
+      isoCatalogCache[code] = {
+        code,
+        num: item.numericCode || item.number || existing.num || '—',
+        name: getLocalizedCurrencyName(code) || item.name || existing.name || code,
+        symbol: item.symbolNative || item.symbol || existing.symbol || code,
+        unit: item.name || existing.unit || code,
+        subunit: item.subunit || existing.subunit || '—',
+        fraction: item.subunitToUnit || existing.fraction || 100,
+        decimals: typeof item.decimalDigits === 'number' ? item.decimalDigits : getIsoDecimals(code)
+      };
+      delete isoDecimalsCache[code];
+      updated = true;
+    });
+
+    if (updated) {
+      saveConfig();
+      renderIsoSheet();
+    }
+  } catch (_) {}
+}
+
+function getLocalizedCurrencyName(code) {
+  try {
+    const dn = new Intl.DisplayNames(['es'], { type: 'currency' });
+    const resolved = dn.of(code);
+    if (resolved && resolved !== code) {
+      return resolved.charAt(0).toUpperCase() + resolved.slice(1);
+    }
+  } catch (_) {}
+  return null;
+}
+
+/**
+ * Consulta Wikidata vía SPARQL público (sin API key) para obtener billetes (Q47433)
+ * y monedas (Q41207) en curso legal (sin fecha de fin P582) de un código ISO 4217 (P498).
+ */
+async function fetchWikidataDenominations(currencyCode, forceRefresh = false) {
+  const code = String(currencyCode || '').toUpperCase().trim();
+  if (!code) return;
+
+  const cached = wikidataCache[code];
+  if (!forceRefresh && cached && (cached.status === 'ok' || cached.status === 'empty')) {
+    if (document.getElementById('iso-sheet-select').value === code) renderIsoSheet();
+    return;
+  }
+
+  if (!navigator.onLine) {
+    if (!cached) {
+      wikidataCache[code] = { status: 'offline', banknotes: [], coins: [], updatedAt: new Date().toISOString() };
+      saveConfig();
+    }
+    if (document.getElementById('iso-sheet-select').value === code) renderIsoSheet();
+    return;
+  }
+
+  const sparql = `
+    SELECT DISTINCT ?val ?isCoin WHERE {
+      ?cur wdt:P498 "${code}".
+      ?denom wdt:P31/wdt:P279* ?type;
+             wdt:P2284 ?val.
+      { ?denom wdt:P361 ?cur } UNION { ?cur wdt:P527 ?denom } UNION { ?denom wdt:P3005 ?cur }
+      VALUES ?type { wd:Q47433 wd:Q41207 }
+      BIND(IF(?type = wd:Q41207, 1, 0) AS ?isCoin)
+      FILTER NOT EXISTS { ?denom wdt:P582 ?end }
+    }
+    ORDER BY ?val
+  `;
+
+  try {
+    const url = 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(sparql);
+    const res = await fetch(url, { headers: { 'Accept': 'application/sparql-results+json' } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    const bindings = (json && json.results && json.results.bindings) || [];
+
+    const banknotesSet = new Set();
+    const coinsSet = new Set();
+
+    bindings.forEach(row => {
+      const numVal = parseFloat(row.val && row.val.value);
+      if (isNaN(numVal) || numVal <= 0) return;
+      if (row.isCoin && row.isCoin.value === '1') {
+        coinsSet.add(numVal);
+      } else {
+        banknotesSet.add(numVal);
+      }
+    });
+
+    const banknotes = Array.from(banknotesSet).sort((a, b) => a - b);
+    const coins = Array.from(coinsSet).sort((a, b) => a - b);
+    const hasData = banknotes.length > 0 || coins.length > 0;
+
+    wikidataCache[code] = {
+      status: hasData ? 'ok' : 'empty',
+      banknotes,
+      coins,
+      updatedAt: new Date().toISOString()
+    };
+    saveConfig();
+  } catch (_) {
+    // Si ya había datos válidos en caché los conservamos; si no, marcamos offline neutro
+    if (!wikidataCache[code] || wikidataCache[code].status !== 'ok') {
+      wikidataCache[code] = {
+        status: 'offline',
+        banknotes: [],
+        coins: [],
+        updatedAt: new Date().toISOString()
+      };
+      saveConfig();
+    }
+  }
+
+  if (document.getElementById('iso-sheet-select').value === code) {
+    renderIsoSheet();
+  }
+}
+
+async function syncAllActiveWikidata() {
+  const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active);
+  for (const cur of activas) {
+    await fetchWikidataDenominations(cur, false);
+  }
+}
+
+function renderIsoSheet() {
+  const sel = document.getElementById('iso-sheet-select');
+  const metaGrid = document.getElementById('iso-meta-grid');
+  const denomPanel = document.getElementById('denom-panel');
+  const wdDot = document.getElementById('wd-status-dot');
+  const denomContent = document.getElementById('denom-content');
+  if (!sel || !metaGrid) return;
+
+  const code = sel.value || currentOriginCurrency || 'USD';
+  const meta = isoCatalogCache[code] || {
+    code,
+    num: '—',
+    name: getLocalizedCurrencyName(code) || code,
+    symbol: code,
+    unit: getLocalizedCurrencyName(code) || code,
+    subunit: '—',
+    fraction: 100,
+    decimals: getIsoDecimals(code)
+  };
+
+  const localizedName = getLocalizedCurrencyName(code) || meta.name;
+  const fractionText = meta.fraction && meta.fraction > 1
+    ? `1/${meta.fraction} · ${meta.subunit}`
+    : 'Sin subdivisión';
+
+  metaGrid.innerHTML = `
+    <div class="iso-meta-cell">
+      <span class="iso-meta-label">Denominación oficial</span>
+      <span class="iso-meta-val">${escapeHtml(localizedName)}</span>
+    </div>
+    <div class="iso-meta-cell">
+      <span class="iso-meta-label">Código ISO 4217</span>
+      <span class="iso-meta-val mono">${escapeHtml(code)} · N° ${escapeHtml(String(meta.num))}</span>
+    </div>
+    <div class="iso-meta-cell">
+      <span class="iso-meta-label">Símbolo nativo</span>
+      <span class="iso-meta-val mono">${escapeHtml(meta.symbol)}</span>
+    </div>
+    <div class="iso-meta-cell">
+      <span class="iso-meta-label">Unidad y subunidad</span>
+      <span class="iso-meta-val">${escapeHtml(meta.unit)} (${escapeHtml(fractionText)})</span>
+    </div>
+    <div class="iso-meta-cell">
+      <span class="iso-meta-label">Decimales ISO</span>
+      <span class="iso-meta-val mono">${meta.decimals} ${meta.decimals === 1 ? 'decimal' : 'decimales'}</span>
+    </div>
+  `;
+
+  const wd = wikidataCache[code];
+  denomPanel.classList.remove('wd-ok', 'wd-empty', 'wd-offline');
+
+  if (!wd) {
+    wdDot.className = 'status-dot loading';
+    wdDot.textContent = 'CONSULTANDO WIKIDATA';
+    denomContent.innerHTML = '<span style="font-size:13px;color:var(--ink-muted);">Buscando denominaciones en segundo plano...</span>';
+    fetchWikidataDenominations(code, false);
+    return;
+  }
+
+  if (wd.status === 'ok') {
+    denomPanel.classList.add('wd-ok');
+    wdDot.className = 'status-dot online';
+    wdDot.textContent = 'GUARDADO EN MEMORIA';
+
+    let html = '';
+    if (wd.banknotes && wd.banknotes.length > 0) {
+      html += `
+        <div style="margin-bottom:10px;">
+          <span class="denom-group-title">Billetes registrados</span>
+          <div class="denom-pills">
+            ${wd.banknotes.map(v => `<span class="denom-pill">${renderIsoMoneyHTML(v, code)}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+    if (wd.coins && wd.coins.length > 0) {
+      html += `
+        <div>
+          <span class="denom-group-title">Monedas registradas</span>
+          <div class="denom-pills">
+            ${wd.coins.map(v => `<span class="denom-pill">${renderIsoMoneyHTML(v, code)}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+    denomContent.innerHTML = html;
+  } else if (wd.status === 'empty') {
+    denomPanel.classList.add('wd-empty');
+    wdDot.className = 'status-dot info';
+    wdDot.textContent = 'SIN REGISTRO EN WIKIDATA';
+    denomContent.innerHTML = `<span style="font-size:13px;color:var(--ink-muted);">Wikidata respondió correctamente, pero la ficha de <strong class="mono">${escapeHtml(code)}</strong> no tiene billetes ni monedas cargados en su base estructurada.</span>`;
+  } else {
+    denomPanel.classList.add('wd-offline');
+    wdDot.className = 'status-dot offline';
+    wdDot.textContent = 'NO DISPONIBLE OFFLINE';
+    denomContent.innerHTML = `<span style="font-size:13px;color:var(--ink-muted);">No se pudo conectar con Wikidata para descargar las denominaciones de <strong class="mono">${escapeHtml(code)}</strong>. Se reintentará automáticamente al recuperar conexión.</span>`;
+  }
+}
+
+/* ==========================================================================
    Navegación y acordeones
-   ============================================================ */
+   ========================================================================== */
 function toggleSection(section) {
   const content = document.getElementById(section + '-content');
   const icon = document.getElementById(section + '-icon');
@@ -1517,6 +2793,9 @@ function toggleSection(section) {
   content.classList.toggle('expanded', config[key]);
   icon.classList.toggle('expanded', config[key]);
   btn.setAttribute('aria-expanded', String(config[key]));
+  if (section === 'isosheet' && config[key]) {
+    renderIsoSheet();
+  }
   saveConfig();
 }
 
@@ -1528,16 +2807,17 @@ function renderRatesSkeleton() {
   updateScrollHint();
 }
 
-/* ============================================================
+/* ==========================================================================
    Inicialización y sincronización
-   ============================================================ */
+   ========================================================================== */
 function init() {
   loadConfig();
   updateAllSelects();
   updateCurrencyList();
   updateDisplayModeUI();
+  renderNotificationCenter();
 
-  ['dcc', 'pocket', 'settings'].forEach(sec => {
+  ['dcc', 'unit', 'pocket', 'isosheet', 'settings'].forEach(sec => {
     if (config[sec + 'Expanded']) {
       document.getElementById(sec + '-content').classList.add('expanded');
       document.getElementById(sec + '-icon').classList.add('expanded');
@@ -1547,28 +2827,51 @@ function init() {
 
   currentOriginCurrency = config.defaultCurrency || 'USD';
   document.getElementById('from-currency').value = currentOriginCurrency;
-  document.getElementById('dcc-card-fee').value = config.cardFeePercent || 0;
+  document.getElementById('dcc-card-fee').value = config.cardFeePercent
+    ? formatNumberToken(String(config.cardFeePercent).replace('.', ','))
+    : '0';
   initPocketCurrencies();
-  syncDccOriginDisplay();
+  syncOriginDependentViews();
+  renderIsoSheet();
 
   if (Object.keys(cachedRates).length > 0) {
     loadCachedRates();
+    checkStaleCacheOnBoot();
     updateConnectionStatus(navigator.onLine ? 'loading' : 'offline');
-    if (navigator.onLine) setTimeout(fetchExchangeRates, 600);
+    if (navigator.onLine) setTimeout(fetchExchangeRates, 500);
   } else {
     renderRatesSkeleton();
     fetchExchangeRates();
   }
 
+  // Descarga en segundo plano del catálogo ISO global y denominaciones Wikidata
+  syncGlobalIsoCatalog();
+  syncAllActiveWikidata();
+
   const amountInput = document.getElementById('amount');
   amountInput.value = '0';
   convertCurrency();
   updatePocketGuide();
-  evaluateDcc();
 
   window.addEventListener('online', handleOnline);
   window.addEventListener('offline', handleOffline);
   window.addEventListener('resize', updateScrollHint);
+
+  document.addEventListener('click', (e) => {
+    const wrapper = document.getElementById('notif-wrapper');
+    const dd = document.getElementById('notif-dropdown');
+    if (wrapper && dd && dd.classList.contains('open') && !wrapper.contains(e.target)) {
+      dd.classList.remove('open');
+      document.getElementById('notif-btn').setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  // Actualiza antigüedad relativa cada 30s si hay notificaciones
+  notifAgeTicker = setInterval(() => {
+    if (notifications.length > 0 && document.getElementById('notif-dropdown').classList.contains('open')) {
+      renderNotificationCenter();
+    }
+  }, 30000);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -1578,6 +2881,13 @@ function init() {
 function handleOnline() {
   showStatus('Conexión restablecida · Actualizando cotizaciones');
   fetchExchangeRates();
+  syncGlobalIsoCatalog();
+  // Reintenta cualquier divisa que haya quedado en estado 'offline' en Wikidata
+  Object.keys(config.currencies).forEach(cur => {
+    if (config.currencies[cur].active && (!wikidataCache[cur] || wikidataCache[cur].status === 'offline')) {
+      fetchWikidataDenominations(cur, true);
+    }
+  });
 }
 
 function handleOffline() {
@@ -1627,11 +2937,13 @@ async function fetchExchangeRates(highlightUpdate = false) {
 
     lastUpdate = new Date();
     cacheExchangeRates();
+    dismissStalePopupManual();
     updateRatesDisplay(highlightUpdate);
     updateCurrencyList();
     convertCurrency();
     updatePocketGuide();
     evaluateDcc();
+    evaluateUnitPrices();
     updateConnectionStatus('online');
     if (highlightUpdate) showStatus('Cotizaciones actualizadas');
   } catch (error) {
@@ -1659,6 +2971,7 @@ function loadCachedRates() {
   convertCurrency();
   updatePocketGuide();
   evaluateDcc();
+  evaluateUnitPrices();
 }
 
 function updateConnectionStatus(status) {
@@ -1668,70 +2981,23 @@ function updateConnectionStatus(status) {
   el.className = 'status-dot' + (status ? ' ' + status : '');
 }
 
-/* ============================================================
-   Formateo de monedas a 2 decimales
-   ============================================================ */
-const cacheSimbolos = {};
-function simboloDe(currency, display) {
-  const k = currency + display;
-  if (cacheSimbolos[k] !== undefined) return cacheSimbolos[k];
-  let v;
-  try {
-    v = new Intl.NumberFormat(LOCALE, { style: 'currency', currency, currencyDisplay: display })
-          .formatToParts(0).find(p => p.type === 'currency').value;
-  } catch (_) { v = currency; }
-  cacheSimbolos[k] = v;
-  return v;
-}
-
-function formatCurrency(value, currency) {
-  const rounded = Math.round((Number(value) + Number.EPSILON) * 100) / 100;
-  const principal = config.defaultCurrency;
-  let display;
-  if (currency === principal) {
-    display = 'narrowSymbol';
-  } else {
-    display = simboloDe(currency, 'symbol') === simboloDe(principal, 'narrowSymbol') ? 'code' : 'symbol';
-  }
-  try {
-    return new Intl.NumberFormat(LOCALE, {
-      style: 'currency',
-      currency,
-      currencyDisplay: display,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(rounded);
-  } catch (_) {
-    try {
-      return new Intl.NumberFormat(LOCALE, {
-        style: 'currency',
-        currency,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      }).format(rounded);
-    } catch (_) {
-      return currency + ' ' + rounded.toFixed(2).replace('.', ',');
-    }
-  }
-}
-
-function formatPlainTwoDecimals(value) {
-  const rounded = Math.round((Number(value) + Number.EPSILON) * 100) / 100;
-  return new Intl.NumberFormat(LOCALE, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(rounded);
-}
-
-/* ============================================================
-   Cálculo de conversión y acciones rápidas (Swap + Copiar)
-   ============================================================ */
+/* ==========================================================================
+   Cálculo de conversión, Propina y acciones rápidas
+   ========================================================================== */
 function convertRate(amount, from, to) {
   if (!exchangeRates[from] || !exchangeRates[to]) return NaN;
   if (from === to) return amount;
   if (from === 'USD') return amount * exchangeRates[to];
   if (to === 'USD') return amount / exchangeRates[from];
   return (amount / exchangeRates[from]) * exchangeRates[to];
+}
+
+function setTipPercent(pct) {
+  activeTipPercent = pct;
+  document.querySelectorAll('.tip-chip').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.tip) === pct);
+  });
+  convertCurrency();
 }
 
 function setOriginCurrency(newCur) {
@@ -1745,7 +3011,7 @@ function setOriginCurrency(newCur) {
   }
   updateRatesDisplay();
   convertCurrency();
-  syncDccOriginDisplay();
+  syncOriginDependentViews();
 }
 
 function onOriginCurrencyChange() {
@@ -1757,7 +3023,7 @@ function onOriginCurrencyChange() {
   saveConfig();
   updateRatesDisplay();
   convertCurrency();
-  syncDccOriginDisplay();
+  syncOriginDependentViews();
 }
 
 function swapWithPrevious() {
@@ -1813,10 +3079,11 @@ function updateRatesDisplay(flash = false) {
     card.style.animationDelay = (i++ * 30) + 'ms';
     card.title = 'Tocá para convertir desde ' + cur;
     card.onclick = () => setOriginCurrency(cur);
+    /* [SPEC: ISO-4217-DISPLAY] Prefijo ISO en tira de referencia */
     card.innerHTML =
       '<div class="par"><span>USD / ' + cur + '</span>' +
       (esManual ? '<span class="badge-manual">MANUAL</span>' : '') + '</div>' +
-      '<div class="valor mono">' + formatCurrency(exchangeRates[cur], cur) + '</div>';
+      '<div class="valor">' + renderIsoMoneyHTML(exchangeRates[cur], cur) + '</div>';
     grid.appendChild(card);
   });
 
@@ -1835,29 +3102,28 @@ function updateRatesDisplay(flash = false) {
 
 function convertCurrency() {
   const rawVal = document.getElementById('amount').value;
-  const { value: amount, isExpression } = evaluateMathExpression(rawVal);
+  const { value: baseAmount, isExpression } = evaluateMathExpression(rawVal);
   const from = document.getElementById('from-currency').value;
   const out = document.getElementById('conversion-results');
   const preview = document.getElementById('calc-preview');
 
-  document.getElementById('active-base-label').textContent = from ? 'Origen ' + from : '';
-
-  if (isExpression && !isNaN(amount)) {
-    preview.innerHTML = '<span>Cálculo parcial</span><strong>= ' + formatPlainTwoDecimals(amount) + '</strong>';
+  if (isExpression && !isNaN(baseAmount)) {
+    preview.innerHTML = '<span>Cálculo parcial</span><strong>= ' + renderIsoMoneyHTML(baseAmount, from) + '</strong>';
   } else {
     preview.innerHTML = '';
   }
 
-  if (isNaN(amount) || amount < 0 || !from) {
+  if (isNaN(baseAmount) || baseAmount < 0 || !from) {
     out.innerHTML = '<div class="empty-state">Ingresá un monto o cálculo válido para ver equivalencias.</div>';
     return;
   }
 
+  const effectiveAmount = baseAmount * (1 + activeTipPercent / 100);
   out.innerHTML = '';
 
   if (config.displayMode === 'all') {
     const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active && c !== from).sort();
-    activas.forEach((to, i) => addConversionResult(amount, from, to, out, i));
+    activas.forEach((to, i) => addConversionResult(effectiveAmount, from, to, out, i));
   } else {
     if (config.customPairs.length === 0) {
       out.innerHTML = '<div class="empty-state">No hay pares personalizados activos en configuración.</div>';
@@ -1865,7 +3131,7 @@ function convertCurrency() {
     }
     config.customPairs.forEach((par, i) => {
       if (!exchangeRates[par.from] || !exchangeRates[par.to] || !exchangeRates[from]) return;
-      const enOrigen = convertRate(amount, from, par.from);
+      const enOrigen = convertRate(effectiveAmount, from, par.from);
       const convertido = convertRate(enOrigen, par.from, par.to);
       appendResultRow(enOrigen, par.from, convertido, par.to, out, i);
     });
@@ -1887,15 +3153,17 @@ function appendResultRow(sourceAmount, sourceCur, targetAmount, targetCur, conta
   item.className = 'conversion-row';
   item.style.animationDelay = ((index || 0) * 25) + 'ms';
 
-  const plainCopyValue = formatPlainTwoDecimals(targetAmount);
+  const plainCopyValue = formatIsoNumericValue(targetAmount, targetCur);
+  const tipSuffix = activeTipPercent > 0 ? ` (+${activeTipPercent}%)` : '';
 
   const copyArea = document.createElement('div');
   copyArea.className = 'conversion-copy-area';
   copyArea.title = 'Tocá para copiar ' + plainCopyValue;
   copyArea.onclick = () => copyAmountToClipboard(plainCopyValue, item);
+  /* [SPEC: ISO-4217-DISPLAY] Ambos importes llevan su código ISO a la izquierda */
   copyArea.innerHTML =
-    '<span class="conversion-from mono">' + formatCurrency(sourceAmount, sourceCur) + '</span>' +
-    '<span class="conversion-to-wrap"><span class="conversion-to mono">' + formatCurrency(targetAmount, targetCur) + '</span></span>';
+    '<span class="conversion-from">' + renderIsoMoneyHTML(sourceAmount, sourceCur) + tipSuffix + '</span>' +
+    '<span class="conversion-to-wrap"><span class="conversion-to">' + renderIsoMoneyHTML(targetAmount, targetCur) + '</span></span>';
 
   const swapBtn = document.createElement('button');
   swapBtn.type = 'button';
@@ -1913,13 +3181,25 @@ function appendResultRow(sourceAmount, sourceCur, targetAmount, targetCur, conta
   container.appendChild(item);
 }
 
-/* ============================================================
-   Nivel 4: Comparador de cobro con tarjeta
-   ============================================================ */
-function syncDccOriginDisplay() {
+/* ==========================================================================
+   Sincronización con moneda origen activa (Inputs, DCC, Unidad, Ficha ISO)
+   ========================================================================== */
+function syncOriginDependentViews() {
   const localCur = document.getElementById('from-currency').value || 'USD';
+  document.getElementById('amount-iso-badge').textContent = localCur;
   document.getElementById('dcc-local-badge').textContent = localCur;
   document.getElementById('dcc-subtitle-cur').textContent = localCur;
+  document.getElementById('unit-subtitle-cur').textContent = localCur;
+
+  document.querySelectorAll('.unit-iso-badge').forEach(el => {
+    el.textContent = localCur;
+  });
+
+  const isoSheetSel = document.getElementById('iso-sheet-select');
+  if (isoSheetSel && Array.from(isoSheetSel.options).some(o => o.value === localCur)) {
+    isoSheetSel.value = localCur;
+    renderIsoSheet();
+  }
 
   const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active).sort();
   const offerSel = document.getElementById('dcc-offer-cur');
@@ -1940,21 +3220,30 @@ function syncDccOriginDisplay() {
   }
 
   evaluateDcc();
+  evaluateUnitPrices();
 }
 
+function syncManualRateBadge() {
+  const cur = document.getElementById('manual-currency').value;
+  document.getElementById('manual-rate-badge').textContent = cur || 'ISO';
+}
+
+/* ==========================================================================
+   Nivel 4: Comparador de cobro con tarjeta
+   ========================================================================== */
 function saveCardFeeAndEvaluate() {
-  const fee = parseFloat(document.getElementById('dcc-card-fee').value);
+  const fee = parseRegionalNumber(document.getElementById('dcc-card-fee').value);
   config.cardFeePercent = isNaN(fee) ? 0 : fee;
   saveConfig();
   evaluateDcc();
 }
 
 function evaluateDcc() {
-  const localAmount = parseFloat(document.getElementById('dcc-local-amount').value);
-  const offerAmount = parseFloat(document.getElementById('dcc-offer-amount').value);
+  const localAmount = parseRegionalNumber(document.getElementById('dcc-local-amount').value);
+  const offerAmount = parseRegionalNumber(document.getElementById('dcc-offer-amount').value);
   const localCur = document.getElementById('from-currency').value || 'USD';
   const offerCur = document.getElementById('dcc-offer-cur').value;
-  const feePct = parseFloat(document.getElementById('dcc-card-fee').value) || 0;
+  const feePct = parseRegionalNumber(document.getElementById('dcc-card-fee').value) || 0;
 
   const box = document.getElementById('dcc-verdict');
   const title = document.getElementById('dcc-verdict-title');
@@ -1963,8 +3252,8 @@ function evaluateDcc() {
   box.classList.remove('save-local', 'save-offer');
 
   if (isNaN(localAmount) || localAmount <= 0 || isNaN(offerAmount) || offerAmount <= 0 || !localCur || !offerCur) {
-    title.textContent = 'Ingresá el importe local y la oferta del posnet';
-    detail.textContent = `El recargo porcentual se suma al pago en ${localCur} para calcular el costo real de tu tarjeta.`;
+    title.textContent = 'Ingresá ambos montos para comparar';
+    detail.textContent = `El +% de tu tarjeta se aplica sobre el pago en ${localCur} antes de compararlo contra la oferta del posnet.`;
     return;
   }
 
@@ -1979,23 +3268,82 @@ function evaluateDcc() {
   const diff = offerAmount - realCardCost;
   const diffPct = (Math.abs(diff) / realCardCost) * 100;
 
+  /* [SPEC: ISO-4217-DISPLAY] Todos los montos comparados llevan prefijo ISO */
   if (diff > 0.01) {
     box.classList.add('save-local');
-    title.textContent = `Pagá en ${localCur} · Te ahorrás ${formatCurrency(diff, offerCur)} (${diffPct.toFixed(1).replace('.', ',')}%)`;
-    detail.textContent = `Con tu tarjeta (+${feePct}% recargo) pagás ${formatCurrency(realCardCost, offerCur)} vs. ${formatCurrency(offerAmount, offerCur)} que cobra el comercio.`;
+    title.innerHTML = `Pagá en ${escapeHtml(localCur)} · Te ahorrás ${renderIsoMoneyHTML(diff, offerCur)} (${diffPct.toFixed(1).replace('.', ',')}%)`;
+    detail.innerHTML = `Con tu tarjeta (+${feePct}% recargo) pagás ${renderIsoMoneyHTML(realCardCost, offerCur)} vs. ${renderIsoMoneyHTML(offerAmount, offerCur)} que pide el comercio.`;
   } else if (diff < -0.01) {
     box.classList.add('save-offer');
-    title.textContent = `Pagá en ${offerCur} · El comercio cobra ${formatCurrency(Math.abs(diff), offerCur)} menos`;
-    detail.textContent = `La oferta del comercio (${formatCurrency(offerAmount, offerCur)}) resulta menor que tu tarjeta con ${feePct}% de recargo (${formatCurrency(realCardCost, offerCur)}).`;
+    title.innerHTML = `Pagá en ${escapeHtml(offerCur)} · El comercio cobra ${renderIsoMoneyHTML(Math.abs(diff), offerCur)} menos`;
+    detail.innerHTML = `La oferta directa del comercio (${renderIsoMoneyHTML(offerAmount, offerCur)}) supera a tu tarjeta con ${feePct}% de recargo (${renderIsoMoneyHTML(realCardCost, offerCur)}).`;
   } else {
     title.textContent = 'Ambos cobros son prácticamente idénticos';
-    detail.textContent = `Costo estimado: ${formatCurrency(realCardCost, offerCur)}.`;
+    detail.innerHTML = `Costo estimado: ${renderIsoMoneyHTML(realCardCost, offerCur)}.`;
   }
 }
 
-/* ============================================================
-   Nivel 5: Guía rápida de bolsillo (Atajo mnemotécnico + Chuleta)
-   ============================================================ */
+/* ==========================================================================
+   Nivel 5: Comparador de precio por unidad (Producto A vs B)
+   ========================================================================== */
+function evaluateUnitPrices() {
+  const cur = document.getElementById('from-currency').value || 'USD';
+
+  ['a', 'b'].forEach(slot => {
+    const price = parseRegionalNumber(document.getElementById(`unit-${slot}-price`).value);
+    const qty = parseRegionalNumber(document.getElementById(`unit-${slot}-qty`).value);
+    const resEl = document.getElementById(`unit-${slot}-res`);
+
+    if (isNaN(price) || price <= 0 || isNaN(qty) || qty <= 0) {
+      unitNormalizedValues[slot] = NaN;
+      resEl.textContent = '—';
+      return;
+    }
+
+    const unitPrice = price / qty;
+    unitNormalizedValues[slot] = unitPrice;
+    /* [SPEC: ISO-4217-DISPLAY] Costo por unidad con prefijo ISO */
+    resEl.innerHTML = `${renderIsoMoneyHTML(unitPrice, cur)} <span style="font-size:12px;color:var(--ink-muted);">/ u.</span>`;
+  });
+
+  const verdict = document.getElementById('unit-verdict');
+  const valA = unitNormalizedValues.a;
+  const valB = unitNormalizedValues.b;
+
+  if (!isNaN(valA) && !isNaN(valB) && valA > 0 && valB > 0) {
+    verdict.classList.add('visible');
+    if (Math.abs(valA - valB) < 0.005) {
+      verdict.innerHTML = `Ambos cuestan prácticamente lo mismo (${renderIsoMoneyHTML(valA, cur)} / u.).`;
+    } else if (valA < valB) {
+      const savePct = ((valB - valA) / valB) * 100;
+      verdict.textContent = `Conviene el Producto A · Es un ${savePct.toFixed(1).replace('.', ',')}% más barato por unidad.`;
+    } else {
+      const savePct = ((valA - valB) / valA) * 100;
+      verdict.textContent = `Conviene el Producto B · Es un ${savePct.toFixed(1).replace('.', ',')}% más barato por unidad.`;
+    }
+  } else {
+    verdict.classList.remove('visible');
+    verdict.textContent = '';
+  }
+}
+
+function exportUnitToConverter(slot) {
+  const val = unitNormalizedValues[slot];
+  if (isNaN(val) || val <= 0) {
+    showStatus('Cargá precio y cantidad válidos primero');
+    return;
+  }
+  const cur = document.getElementById('from-currency').value || 'USD';
+  const amountEl = document.getElementById('amount');
+  amountEl.value = formatIsoNumericValue(val, cur);
+  convertCurrency();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showStatus('Precio unitario cargado en el conversor');
+}
+
+/* ==========================================================================
+   Nivel 6: Guía rápida de bolsillo (Atajo mnemotécnico + Chuleta)
+   ========================================================================== */
 function initPocketCurrencies() {
   const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active).sort();
   const fromSel = document.getElementById('pocket-from');
@@ -2024,7 +3372,7 @@ function swapPocketCurrencies() {
 
 function buildMentalRule(from, to, rate) {
   if (!rate || isNaN(rate)) {
-    return { main: 'Sin tasas cargadas para calcular un atajo.', example: '' };
+    return { main: 'Sin tasas cargadas para calcular un atajo.', exampleHtml: '' };
   }
 
   const candidates = [
@@ -2092,8 +3440,8 @@ function buildMentalRule(from, to, rate) {
   const errorPct = (best.relError * 100).toFixed(1).replace('.', ',');
 
   const main = best.cand.label.charAt(0).toUpperCase() + best.cand.label.slice(1) + best.adj.text + '.';
-  const example = `Ej: ${sampleBase.toLocaleString(LOCALE)} ${from} ≈ ${formatPlainTwoDecimals(approxSample)} ${to} (exacto: ${formatPlainTwoDecimals(exactSample)} · margen ${errorPct}%)`;
-  return { main, example };
+  const exampleHtml = `Ej: ${renderIsoMoneyHTML(sampleBase, from)} ≈ ${renderIsoMoneyHTML(approxSample, to)} (exacto: ${renderIsoMoneyHTML(exactSample, to)} · margen ${errorPct}%)`;
+  return { main, exampleHtml };
 }
 
 function updatePocketGuide() {
@@ -2113,7 +3461,7 @@ function updatePocketGuide() {
   const unitRate = convertRate(1, from, to);
   const rule = buildMentalRule(from, to, unitRate);
   mainEl.textContent = rule.main;
-  exEl.textContent = rule.example;
+  exEl.innerHTML = rule.exampleHtml;
 
   const steps = unitRate < 0.02
     ? [100, 500, 1000, 5000, 10000, 50000]
@@ -2123,8 +3471,8 @@ function updatePocketGuide() {
   steps.forEach(step => {
     const converted = convertRate(step, from, to);
     const cell = document.createElement('div');
-    cell.className = 'cheat-cell mono';
-    cell.title = 'Tocá para cargar ' + step + ' ' + from + ' en el conversor';
+    cell.className = 'cheat-cell';
+    cell.title = 'Tocá para cargar ' + from + ' ' + step + ' en el conversor';
     cell.onclick = () => {
       setOriginCurrency(from);
       const amountEl = document.getElementById('amount');
@@ -2132,23 +3480,28 @@ function updatePocketGuide() {
       convertCurrency();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
+    /* [SPEC: ISO-4217-DISPLAY] Ambos lados de la guía rápida llevan prefijo ISO */
     cell.innerHTML =
-      '<span>' + new Intl.NumberFormat(LOCALE).format(step) + ' ' + from + '</span>' +
-      '<span>' + formatCurrency(converted, to) + '</span>';
+      '<span>' + renderIsoMoneyHTML(step, from) + '</span>' +
+      '<span>' + renderIsoMoneyHTML(converted, to) + '</span>';
     grid.appendChild(cell);
   });
 }
 
-/* ============================================================
+/* ==========================================================================
    Gestión de divisas y configuración
-   ============================================================ */
+   ========================================================================== */
 function addCurrency() {
   const input = document.getElementById('new-currency-code');
   const code = input.value.toUpperCase().trim();
   if (!code || code.length !== 3) return showStatus('Ingresá un código ISO de 3 letras');
   if (config.currencies[code] && config.currencies[code].active) return showStatus('Esa divisa ya está activa');
   config.currencies[code] = { active: true, manualRate: null, isDefault: false };
-  saveConfig(); updateAllSelects(); updateCurrencyList(); fetchExchangeRates(true);
+  saveConfig();
+  updateAllSelects();
+  updateCurrencyList();
+  fetchExchangeRates(true);
+  fetchWikidataDenominations(code, false);
   showStatus(code + ' agregada al tablero');
   input.value = '';
 }
@@ -2162,18 +3515,19 @@ function removeCurrency(cur) {
     currentOriginCurrency = config.defaultCurrency;
   }
   saveConfig(); updateAllSelects(); updateCurrencyList(); updateCustomPairsList();
-  updateRatesDisplay(); convertCurrency(); updatePocketGuide(); syncDccOriginDisplay();
+  updateRatesDisplay(); convertCurrency(); updatePocketGuide(); syncOriginDependentViews();
   showStatus(cur + ' quitada');
 }
 
 function setManualRate() {
   const cur = document.getElementById('manual-currency').value;
-  const rate = parseFloat(document.getElementById('manual-rate').value);
+  const rate = parseRegionalNumber(document.getElementById('manual-rate').value);
   if (!cur || isNaN(rate) || rate <= 0) return showStatus('Elegí una divisa e ingresá un valor mayor a 0');
   config.currencies[cur].manualRate = rate;
   exchangeRates[cur] = rate;
   cachedRates[cur] = rate;
-  saveConfig(); updateRatesDisplay(true); convertCurrency(); updateCurrencyList(); updatePocketGuide(); evaluateDcc();
+  saveConfig(); updateRatesDisplay(true); convertCurrency(); updateCurrencyList();
+  updatePocketGuide(); evaluateDcc(); evaluateUnitPrices();
   showStatus('Cotización manual fijada para ' + cur);
   document.getElementById('manual-rate').value = '';
 }
@@ -2189,6 +3543,7 @@ function clearManualRate() {
     convertCurrency();
     updatePocketGuide();
     evaluateDcc();
+    evaluateUnitPrices();
   }
   saveConfig(); updateCurrencyList();
   showStatus('Cotización manual quitada de ' + cur);
@@ -2201,7 +3556,6 @@ function setDefaultCurrency() {
   }
   config.defaultCurrency = nuevo;
   config.currencies[nuevo].isDefault = true;
-  Object.keys(cacheSimbolos).forEach(k => delete cacheSimbolos[k]);
   saveConfig(); updateCurrencyList(); updateRatesDisplay();
   setOriginCurrency(nuevo);
   updatePocketGuide();
@@ -2264,13 +3618,14 @@ function updateAllSelects() {
   updateManualCurrencySelect();
   updatePairSelects();
   initPocketCurrencies();
-  syncDccOriginDisplay();
+  syncOriginDependentViews();
 }
 
 function updateCurrencySelects() {
   const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active).sort();
-  ['from-currency', 'default-currency'].forEach(id => {
+  ['from-currency', 'default-currency', 'iso-sheet-select'].forEach(id => {
     const sel = document.getElementById(id);
+    if (!sel) return;
     const actual = sel.value;
     sel.innerHTML = '';
     activas.forEach(cur => {
@@ -2285,6 +3640,7 @@ function updateManualCurrencySelect() {
   const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active && c !== 'USD').sort();
   sel.innerHTML = '<option value="">Divisa</option>';
   activas.forEach(cur => { const o = document.createElement('option'); o.value = cur; o.textContent = cur; sel.appendChild(o); });
+  syncManualRateBadge();
 }
 
 function updatePairSelects() {
@@ -2306,12 +3662,13 @@ function updateCurrencyList() {
     const item = document.createElement('div');
     item.className = 'currency-pill' + (esDefault ? ' is-default' : '');
 
+    /* [SPEC: ISO-4217-DISPLAY] Tasa en píldoras activas con prefijo ISO */
     const tasa = exchangeRates[cur]
-      ? '<span class="mono" style="color:var(--ink-muted)">' + formatPlainTwoDecimals(exchangeRates[cur]) + '</span>'
-      : '';
+      ? '<span style="color:var(--ink-muted)">' + renderIsoMoneyHTML(exchangeRates[cur], cur) + '</span>'
+      : '<strong class="mono">' + cur + '</strong>';
 
     item.innerHTML =
-      '<strong class="mono">' + cur + '</strong>' + tasa +
+      tasa +
       (esManual ? '<span class="tag-flag man">MANUAL</span>' : '') +
       (esDefault ? '<span class="tag-flag">BASE</span>' : '');
 
