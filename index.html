@@ -188,7 +188,7 @@ body {
       - Fase 1 (2.2s): parpadeo (3 ciclos).
       - Fase 2 (4.5s): fijo sin titilar para lectura cómoda.
       - Si el usuario lo cierra manualmente (x), NO cuenta como perdido.
-      - Si expira solo, se archiva en la bandeja con unread=true (perdido).
+      - Si expira solo, se archiva en la bandeja con missed=true (perdido).
    ========================================================================== */
 .stale-popup {
   position: fixed;
@@ -629,7 +629,7 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 
 .calc-toolbar {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   border: 1px solid var(--ink);
   border-top: none;
   background: var(--bg-60);
@@ -751,7 +751,7 @@ button {
   min-height: 36px;
 }
 
-/* --- Lista de equivalencias + Propina / Tax --- */
+/* --- Lista de equivalencias --- */
 .results-pane { min-width: 0; }
 
 .results-header {
@@ -762,32 +762,6 @@ button {
   border-bottom: 1px solid var(--rule-strong);
   gap: 8px;
   flex-wrap: wrap;
-}
-
-.tip-strip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.tip-chip {
-  min-height: 28px;
-  padding: 2px 7px;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  font-weight: 600;
-  border: 1px solid var(--rule);
-  background: transparent;
-  color: var(--ink-muted);
-}
-.tip-chip:hover {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-.tip-chip.active {
-  background: var(--accent-10);
-  color: var(--accent-ink);
-  border-color: var(--accent-10);
 }
 
 .conversion-row {
@@ -1552,7 +1526,7 @@ button {
   <main class="workspace">
     <div class="input-slab">
       <div class="field">
-        <label for="amount">Monto o cálculo</label>
+        <label for="amount">Monto - Cálculo</label>
         <div class="amount-unit">
           <!-- [SPEC: ISO-4217-DISPLAY] Prefijo ISO fijo a la izquierda del monto ingresado -->
           <div class="amount-main-box">
@@ -1580,6 +1554,7 @@ button {
             <button type="button" onmousedown="event.preventDefault()" onclick="insertOperator('-')">−</button>
             <button type="button" onmousedown="event.preventDefault()" onclick="insertOperator('*')">×</button>
             <button type="button" onmousedown="event.preventDefault()" onclick="insertOperator('/')">÷</button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="insertPercent()" title="Porcentaje sobre el acumulado">%</button>
             <button type="button" onmousedown="event.preventDefault()" onclick="resolveCalcButton()" title="Calcular total">=</button>
           </div>
         </div>
@@ -1598,13 +1573,6 @@ button {
     <div class="results-pane">
       <div class="results-header">
         <span class="label-caps">Equivalencias · Tocá para copiar</span>
-        <div class="tip-strip" role="group" aria-label="Propina o impuesto rápido">
-          <span class="label-caps" style="margin-right:4px;">Propina:</span>
-          <button type="button" class="tip-chip active" data-tip="0" onclick="setTipPercent(0)">0%</button>
-          <button type="button" class="tip-chip" data-tip="10" onclick="setTipPercent(10)">+10%</button>
-          <button type="button" class="tip-chip" data-tip="15" onclick="setTipPercent(15)">+15%</button>
-          <button type="button" class="tip-chip" data-tip="20" onclick="setTipPercent(20)">+20%</button>
-        </div>
       </div>
       <div id="conversion-results"></div>
     </div>
@@ -1934,7 +1902,6 @@ let lastUpdate = null;
 let lastCacheUpdate = null;
 let isOffline = false;
 let currentOriginCurrency = 'USD';
-let activeTipPercent = 0;
 let unitNormalizedValues = { a: NaN, b: NaN };
 
 let staleBlinkTimer = null;
@@ -2075,7 +2042,6 @@ function toggleNotifDropdown(e) {
   btn.setAttribute('aria-expanded', String(willOpen));
 
   if (willOpen) {
-    // Al abrir la bandeja, el usuario revisa las perdidas y se reinicia el contador
     let changed = false;
     notifications.forEach(n => {
       if (n.missed) {
@@ -2155,14 +2121,6 @@ function renderIsoMoneyHTML(value, currency) {
   return `<span class="iso-money"><span class="iso-tag">${escapeHtml(currency)}</span><span class="iso-val">${formatted}</span></span>`;
 }
 
-function formatPlainTwoDecimals(value) {
-  const rounded = Math.round((Number(value) + Number.EPSILON) * 100) / 100;
-  return new Intl.NumberFormat(LOCALE, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(rounded);
-}
-
 /* ==========================================================================
    Formateo regional unificado en inputs (miles con punto, decimales con coma)
    ========================================================================== */
@@ -2228,13 +2186,17 @@ function handleFormattedNumberInput(el) {
 }
 
 /* ==========================================================================
-   Evaluador matemático seguro (+ - * /) para campo principal
+   Evaluador matemático seguro (+ - * / %) para campo principal
+   Soporta expresiones naturales:
+   - "10.000 + 15%" -> 10.000 + (10.000 * 0.15) = 11.500
+   - "10.000 - 20%" -> 10.000 - (10.000 * 0.20) = 8.000
+   - "15.000 * 10%" -> 15.000 * 0.10 = 1.500
    ========================================================================== */
 function evaluateMathExpression(raw) {
   const str = String(raw || '').trim();
   if (!str) return { value: NaN, isExpression: false };
 
-  const hasOperator = /[+\-*/]/.test(str.replace(/^-/, ''));
+  const hasOperator = /[+\-*/%]/.test(str.replace(/^-/, ''));
   const normalized = str.replace(/\./g, '').replace(/,/g, '.').replace(/\s+/g, '');
 
   if (!hasOperator) {
@@ -2242,20 +2204,28 @@ function evaluateMathExpression(raw) {
     return { value: num, isExpression: false };
   }
 
-  const tokens = normalized.match(/(\d+\.?\d*|\.\d+|[+\-*/])/g);
+  const tokens = normalized.match(/(\d+\.?\d*%?|\.\d+%?|[+\-*/])/g);
   if (!tokens) return { value: NaN, isExpression: true };
+
+  const parseOperand = (tok) => {
+    const isPct = tok.endsWith('%');
+    const val = parseFloat(isPct ? tok.slice(0, -1) : tok);
+    return isNaN(val) ? null : { val, isPct };
+  };
 
   const items = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     if ((t === '+' || t === '-') && (i === 0 || /[+\-*/]/.test(tokens[i - 1]))) {
       const next = tokens[i + 1];
-      if (next && !isNaN(parseFloat(next))) {
-        items.push(parseFloat(t + next));
+      const op = next ? parseOperand(t + next) : null;
+      if (op) {
+        items.push(op);
         i++;
       }
     } else if (!/[+\-*/]/.test(t)) {
-      items.push(parseFloat(t));
+      const op = parseOperand(t);
+      if (op) items.push(op);
     } else {
       items.push(t);
     }
@@ -2266,28 +2236,37 @@ function evaluateMathExpression(raw) {
   }
   if (items.length === 0) return { value: NaN, isExpression: true };
 
-  const pass1 = [items[0]];
+  // Paso 1: multiplicación y división (si el operando derecho tiene %, divide por 100)
+  const firstVal = items[0].isPct ? items[0].val / 100 : items[0].val;
+  const pass1 = [firstVal];
+
   for (let i = 1; i < items.length; i += 2) {
     const op = items[i];
-    const right = items[i + 1];
-    if (typeof right !== 'number' || isNaN(right)) break;
+    const rightObj = items[i + 1];
+    if (!rightObj || typeof rightObj !== 'object') break;
+
     if (op === '*') {
-      pass1[pass1.length - 1] *= right;
+      const factor = rightObj.isPct ? rightObj.val / 100 : rightObj.val;
+      pass1[pass1.length - 1] *= factor;
     } else if (op === '/') {
-      if (right === 0) return { value: NaN, isExpression: true };
-      pass1[pass1.length - 1] /= right;
+      const divisor = rightObj.isPct ? rightObj.val / 100 : rightObj.val;
+      if (divisor === 0) return { value: NaN, isExpression: true };
+      pass1[pass1.length - 1] /= divisor;
     } else {
-      pass1.push(op, right);
+      pass1.push(op, rightObj);
     }
   }
 
+  // Paso 2: suma y resta (si el operando derecho tiene %, aplica % sobre el subtotal acumulado)
   let total = pass1[0];
   for (let i = 1; i < pass1.length; i += 2) {
     const op = pass1[i];
-    const right = pass1[i + 1];
-    if (typeof right !== 'number' || isNaN(right)) break;
-    if (op === '+') total += right;
-    if (op === '-') total -= right;
+    const rightObj = pass1[i + 1];
+    if (!rightObj || typeof rightObj !== 'object') break;
+
+    const delta = rightObj.isPct ? total * (rightObj.val / 100) : rightObj.val;
+    if (op === '+') total += delta;
+    if (op === '-') total -= delta;
   }
 
   return { value: total, isExpression: true };
@@ -2296,16 +2275,17 @@ function evaluateMathExpression(raw) {
 function formatInputLive(rawValue, cursorPos) {
   let sigBeforeCursor = 0;
   for (let i = 0; i < cursorPos; i++) {
-    if (/[0-9,+\-*/]/.test(rawValue[i])) sigBeforeCursor++;
+    if (/[0-9,+\-*/%]/.test(rawValue[i])) sigBeforeCursor++;
   }
 
-  let cleaned = rawValue.replace(/\./g, '').replace(/[^0-9,+\-*/\s]/g, '');
+  let cleaned = rawValue.replace(/\./g, '').replace(/[^0-9,+\-*/%\s]/g, '');
+  cleaned = cleaned.replace(/%+/g, '%');
   const formatted = cleaned.replace(/[0-9,]+/g, (match) => formatNumberToken(match));
 
   let newCursor = 0;
   let sigSeen = 0;
   while (newCursor < formatted.length && sigSeen < sigBeforeCursor) {
-    if (/[0-9,+\-*/]/.test(formatted[newCursor])) sigSeen++;
+    if (/[0-9,+\-*/%]/.test(formatted[newCursor])) sigSeen++;
     newCursor++;
   }
 
@@ -2350,6 +2330,26 @@ function insertOperator(op) {
 
   const newPos = prefix.length + insertion.length;
   try { el.setSelectionRange(newPos, newPos); } catch (_) {}
+  convertCurrency();
+}
+
+function insertPercent() {
+  const el = document.getElementById('amount');
+  if (document.activeElement !== el) el.focus();
+
+  const start = el.selectionStart ?? el.value.length;
+  const end = el.selectionEnd ?? el.value.length;
+  const isFullSelection = start === 0 && end === el.value.length;
+
+  let raw = isFullSelection ? el.value : (el.value.slice(0, start) + '%' + el.value.slice(end));
+  if (isFullSelection) {
+    raw = el.value.endsWith('%') ? el.value : el.value + '%';
+  }
+
+  const cursorTarget = isFullSelection ? raw.length : (start + 1);
+  const { formatted, newCursor } = formatInputLive(raw, cursorTarget);
+  el.value = formatted;
+  try { el.setSelectionRange(newCursor, newCursor); } catch (_) {}
   convertCurrency();
 }
 
@@ -2658,7 +2658,6 @@ async function fetchWikidataDenominations(currencyCode, forceRefresh = false) {
     };
     saveConfig();
   } catch (_) {
-    // Si ya había datos válidos en caché los conservamos; si no, marcamos offline neutro
     if (!wikidataCache[code] || wikidataCache[code].status !== 'ok') {
       wikidataCache[code] = {
         status: 'offline',
@@ -2866,7 +2865,6 @@ function init() {
     }
   });
 
-  // Actualiza antigüedad relativa cada 30s si hay notificaciones
   notifAgeTicker = setInterval(() => {
     if (notifications.length > 0 && document.getElementById('notif-dropdown').classList.contains('open')) {
       renderNotificationCenter();
@@ -2882,7 +2880,6 @@ function handleOnline() {
   showStatus('Conexión restablecida · Actualizando cotizaciones');
   fetchExchangeRates();
   syncGlobalIsoCatalog();
-  // Reintenta cualquier divisa que haya quedado en estado 'offline' en Wikidata
   Object.keys(config.currencies).forEach(cur => {
     if (config.currencies[cur].active && (!wikidataCache[cur] || wikidataCache[cur].status === 'offline')) {
       fetchWikidataDenominations(cur, true);
@@ -2982,7 +2979,7 @@ function updateConnectionStatus(status) {
 }
 
 /* ==========================================================================
-   Cálculo de conversión, Propina y acciones rápidas
+   Cálculo de conversión y acciones rápidas
    ========================================================================== */
 function convertRate(amount, from, to) {
   if (!exchangeRates[from] || !exchangeRates[to]) return NaN;
@@ -2990,14 +2987,6 @@ function convertRate(amount, from, to) {
   if (from === 'USD') return amount * exchangeRates[to];
   if (to === 'USD') return amount / exchangeRates[from];
   return (amount / exchangeRates[from]) * exchangeRates[to];
-}
-
-function setTipPercent(pct) {
-  activeTipPercent = pct;
-  document.querySelectorAll('.tip-chip').forEach(btn => {
-    btn.classList.toggle('active', Number(btn.dataset.tip) === pct);
-  });
-  convertCurrency();
 }
 
 function setOriginCurrency(newCur) {
@@ -3102,28 +3091,27 @@ function updateRatesDisplay(flash = false) {
 
 function convertCurrency() {
   const rawVal = document.getElementById('amount').value;
-  const { value: baseAmount, isExpression } = evaluateMathExpression(rawVal);
+  const { value: totalAmount, isExpression } = evaluateMathExpression(rawVal);
   const from = document.getElementById('from-currency').value;
   const out = document.getElementById('conversion-results');
   const preview = document.getElementById('calc-preview');
 
-  if (isExpression && !isNaN(baseAmount)) {
-    preview.innerHTML = '<span>Cálculo parcial</span><strong>= ' + renderIsoMoneyHTML(baseAmount, from) + '</strong>';
+  if (isExpression && !isNaN(totalAmount)) {
+    preview.innerHTML = '<span>Cálculo parcial</span><strong>= ' + renderIsoMoneyHTML(totalAmount, from) + '</strong>';
   } else {
     preview.innerHTML = '';
   }
 
-  if (isNaN(baseAmount) || baseAmount < 0 || !from) {
+  if (isNaN(totalAmount) || totalAmount < 0 || !from) {
     out.innerHTML = '<div class="empty-state">Ingresá un monto o cálculo válido para ver equivalencias.</div>';
     return;
   }
 
-  const effectiveAmount = baseAmount * (1 + activeTipPercent / 100);
   out.innerHTML = '';
 
   if (config.displayMode === 'all') {
     const activas = Object.keys(config.currencies).filter(c => config.currencies[c].active && c !== from).sort();
-    activas.forEach((to, i) => addConversionResult(effectiveAmount, from, to, out, i));
+    activas.forEach((to, i) => addConversionResult(totalAmount, from, to, out, i));
   } else {
     if (config.customPairs.length === 0) {
       out.innerHTML = '<div class="empty-state">No hay pares personalizados activos en configuración.</div>';
@@ -3131,7 +3119,7 @@ function convertCurrency() {
     }
     config.customPairs.forEach((par, i) => {
       if (!exchangeRates[par.from] || !exchangeRates[par.to] || !exchangeRates[from]) return;
-      const enOrigen = convertRate(effectiveAmount, from, par.from);
+      const enOrigen = convertRate(totalAmount, from, par.from);
       const convertido = convertRate(enOrigen, par.from, par.to);
       appendResultRow(enOrigen, par.from, convertido, par.to, out, i);
     });
@@ -3154,7 +3142,6 @@ function appendResultRow(sourceAmount, sourceCur, targetAmount, targetCur, conta
   item.style.animationDelay = ((index || 0) * 25) + 'ms';
 
   const plainCopyValue = formatIsoNumericValue(targetAmount, targetCur);
-  const tipSuffix = activeTipPercent > 0 ? ` (+${activeTipPercent}%)` : '';
 
   const copyArea = document.createElement('div');
   copyArea.className = 'conversion-copy-area';
@@ -3162,7 +3149,7 @@ function appendResultRow(sourceAmount, sourceCur, targetAmount, targetCur, conta
   copyArea.onclick = () => copyAmountToClipboard(plainCopyValue, item);
   /* [SPEC: ISO-4217-DISPLAY] Ambos importes llevan su código ISO a la izquierda */
   copyArea.innerHTML =
-    '<span class="conversion-from">' + renderIsoMoneyHTML(sourceAmount, sourceCur) + tipSuffix + '</span>' +
+    '<span class="conversion-from">' + renderIsoMoneyHTML(sourceAmount, sourceCur) + '</span>' +
     '<span class="conversion-to-wrap"><span class="conversion-to">' + renderIsoMoneyHTML(targetAmount, targetCur) + '</span></span>';
 
   const swapBtn = document.createElement('button');
