@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FDBE02">
 <title>Conversor de monedas — Mesa de cambio</title>
@@ -11,9 +11,9 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
-   Sistema 60-30-10 · Dirección Swiss / Mesa de cambio
+   Sistema 60-30-10 · Dirección Swiss / Mesa de cambio dinámica
    60% Base dominante:   --bg-60 (#F6F4EE / #12110E)
-   30% Superficie apoyo: --surface-30 (#EAE5D9 / #1C1A15)
+   30% Superficie apoyo: --surface-30 (#EAE5D9 / #1E1C17)
    10% Acento Mango:     --accent-10 (#FDBE02) solo en foco/CTA
    ============================================================ */
 
@@ -53,18 +53,22 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
 
 body {
   font-family: "DM Sans", system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.45;
   margin: 0;
-  padding: 32px 20px 80px;
+  padding: clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px) calc(64px + env(safe-area-inset-bottom));
   background: var(--bg-60);
   color: var(--ink);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 .mono, input[type="number"] {
@@ -79,7 +83,7 @@ body {
   to   { opacity: 1; transform: translateY(0); }
 }
 @keyframes tickerFlash {
-  0%   { background-color: color-mix(in srgb, var(--accent-10) 35%, transparent); }
+  0%   { background-color: color-mix(in srgb, var(--accent-10) 38%, transparent); }
   100% { background-color: transparent; }
 }
 @keyframes spinOnce {
@@ -92,26 +96,26 @@ body {
 }
 
 .container {
-  max-width: 1040px;
+  max-width: 1080px;
   margin: 0 auto;
 }
 
-/* --- Encabezado editorial limpio --- */
+/* --- Encabezado fluido --- */
 header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 18px;
+  gap: 12px;
+  padding-bottom: 14px;
   border-bottom: 2px solid var(--rule-strong);
-  margin-bottom: 28px;
+  margin-bottom: clamp(18px, 3vw, 28px);
   flex-wrap: wrap;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .brand-mark {
@@ -120,6 +124,7 @@ header {
   justify-content: center;
   width: 28px;
   height: 28px;
+  flex-shrink: 0;
   background: var(--accent-10);
   color: var(--accent-ink);
   font-family: "JetBrains Mono", monospace;
@@ -129,7 +134,7 @@ header {
 }
 
 h1 {
-  font-size: 22px;
+  font-size: clamp(18px, 2.5vw, 22px);
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
@@ -138,21 +143,22 @@ h1 {
 .header-meta {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   font-size: 12px;
   color: var(--ink-muted);
+  margin-left: auto;
 }
 
-/* --- Tira de cotizaciones (sin tarjetas, solo filetes verticales) --- */
+/* --- Tira de cotizaciones (grilla en desktop, carrusel snap en mobile) --- */
 .ticker-strip {
-  margin-bottom: 32px;
+  margin-bottom: clamp(20px, 3.5vw, 32px);
 }
 
 .strip-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   gap: 12px;
 }
 
@@ -166,32 +172,34 @@ h1 {
 
 .rates-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
 }
 
 .rate-cell {
-  padding: 14px 16px;
+  padding: 12px 14px;
   border-right: 1px solid var(--rule);
   transition: background-color 0.2s var(--ease-mech);
   animation: revealRow 0.28s var(--ease-snap) both;
+  min-width: 0;
 }
 .rate-cell:last-child { border-right: none; }
 .rate-cell:hover { background: var(--surface-30); }
 .rate-cell.updated { animation: tickerFlash 0.7s var(--ease-mech); }
 
 .rate-cell .par {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--ink-muted);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   margin-bottom: 4px;
 }
 
 .rate-cell .valor {
-  font-size: 17px;
+  font-size: clamp(15px, 2vw, 17px);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -200,53 +208,55 @@ h1 {
 
 .badge-manual {
   font-family: "JetBrains Mono", monospace;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
-  padding: 1px 5px;
+  padding: 1px 4px;
   background: var(--warn);
   color: var(--bg-60);
 }
 
 .skeleton-cell {
-  height: 68px;
-  padding: 14px 16px;
+  height: 62px;
+  padding: 12px 14px;
   border-right: 1px solid var(--rule);
 }
 .skeleton-bar {
-  height: 12px;
-  width: 60%;
+  height: 10px;
+  width: 55%;
   background: var(--surface-30);
   margin-bottom: 10px;
   animation: pulseBar 1.2s ease-in-out infinite;
 }
-.skeleton-bar.wide { width: 85%; height: 18px; margin-bottom: 0; }
+.skeleton-bar.wide { width: 85%; height: 16px; margin-bottom: 0; }
 
 /* --- Zona principal de conversión (Bloque 30% + Lista abierta 60%) --- */
 .workspace {
   display: grid;
-  grid-template-columns: 360px 1fr;
-  gap: 36px;
+  grid-template-columns: minmax(300px, 370px) 1fr;
+  gap: clamp(20px, 4vw, 40px);
   align-items: start;
-  margin-bottom: 40px;
+  margin-bottom: 36px;
 }
 
 /* Único contenedor con relleno sólido (30% de peso visual) */
 .input-slab {
   background: var(--surface-30);
-  padding: 24px;
+  padding: clamp(16px, 2.5vw, 24px);
   border-top: 3px solid var(--accent-10);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 18px;
+  min-width: 0;
 }
-.field:last-child { margin-bottom: 0; }
 
 label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -255,12 +265,13 @@ label {
 
 input, select, button {
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px; /* >=16px evita zoom automático en iOS Safari */
   border-radius: 0;
   border: 1px solid var(--rule);
   background: var(--bg-60);
   color: var(--ink);
   padding: 10px 12px;
+  min-height: 44px;
   transition: border-color 0.16s var(--ease-mech), background-color 0.16s var(--ease-mech), transform 0.12s var(--ease-mech);
 }
 
@@ -273,9 +284,11 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 
 /* El monto usa el 10% Mango como indicador activo al enfocarse */
 #amount {
-  font-size: 28px;
+  font-size: clamp(24px, 4vw, 30px);
   font-weight: 600;
-  padding: 14px;
+  padding: 12px 14px;
+  min-height: 54px;
+  width: 100%;
   border: 1px solid var(--ink);
   background: var(--bg-60);
   transition: background-color 0.18s var(--ease-mech), transform 0.18s var(--ease-snap);
@@ -293,11 +306,17 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   color: var(--accent-10);
 }
 
+#from-currency {
+  width: 100%;
+  font-weight: 600;
+}
+
 /* --- Botones --- */
 button {
   cursor: pointer;
   font-weight: 600;
   white-space: nowrap;
+  touch-action: manipulation;
 }
 
 /* Botón primario: 10% Mango */
@@ -329,7 +348,8 @@ button {
   background: transparent;
   border-color: transparent;
   color: var(--err);
-  padding: 6px 8px;
+  padding: 6px 10px;
+  min-height: 36px;
   font-size: 13px;
 }
 .btn-danger:hover {
@@ -338,12 +358,13 @@ button {
 
 .btn-sm {
   font-size: 13px;
-  padding: 7px 12px;
+  padding: 6px 12px;
+  min-height: 38px;
 }
 
 /* --- Lista de resultados (sin tarjetas: filas tabulares limpias) --- */
 .results-pane {
-  padding-top: 4px;
+  min-width: 0;
 }
 
 .results-header {
@@ -356,9 +377,9 @@ button {
 
 .conversion-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 16px;
+  gap: 12px;
   padding: 14px 8px;
   border-bottom: 1px solid var(--rule);
   transition: transform 0.18s var(--ease-snap), background-color 0.18s var(--ease-mech), padding-left 0.18s var(--ease-snap);
@@ -373,16 +394,20 @@ button {
 .conversion-from {
   font-size: 14px;
   color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .conversion-to {
-  font-size: 20px;
+  font-size: clamp(18px, 2.6vw, 21px);
   font-weight: 600;
   text-align: right;
+  white-space: nowrap;
 }
 
 .empty-state {
-  padding: 32px 0;
+  padding: 28px 0;
   color: var(--ink-muted);
   font-size: 14px;
   border-bottom: 1px solid var(--rule);
@@ -411,7 +436,7 @@ button {
 #refresh-icon { display: inline-block; }
 #refresh-icon.girando { animation: spinOnce 0.65s var(--ease-mech); }
 
-/* --- Ajustes (acordeón de línea fina, sin caja extra) --- */
+/* --- Ajustes (acordeón de línea fina) --- */
 .settings-block {
   border-top: 2px solid var(--rule-strong);
 }
@@ -421,12 +446,13 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 16px 0;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--rule);
   text-align: left;
-  font-size: 15px;
+  min-height: 52px;
 }
 .settings-toggle:hover { color: var(--ink-muted); }
 
@@ -446,26 +472,26 @@ button {
 .settings-inner { overflow: hidden; }
 
 .settings-body {
-  padding: 24px 0;
+  padding: 20px 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 28px;
+  gap: 24px;
   border-bottom: 1px solid var(--rule);
 }
 
 .form-inline {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .form-inline > input,
 .form-inline > select {
-  flex: 1 1 90px;
+  flex: 1 1 95px;
   min-width: 0;
 }
 
 .active-currencies {
-  padding-top: 20px;
+  padding-top: 18px;
 }
 
 .currency-tags {
@@ -480,6 +506,7 @@ button {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
+  min-height: 40px;
   border: 1px solid var(--rule);
   background: var(--bg-60);
   font-size: 13px;
@@ -522,9 +549,11 @@ button {
 
 .toast {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
-  padding: 10px 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  right: 16px;
+  left: auto;
+  max-width: calc(100vw - 32px);
+  padding: 12px 16px;
   background: var(--ink);
   color: var(--bg-60);
   font-size: 13px;
@@ -540,18 +569,73 @@ button {
   transform: translateY(0);
 }
 
+/* ============================================================
+   Adaptación dinámica Mobile vs Tablet vs Desktop
+   ============================================================ */
 @media (max-width: 820px) {
-  .workspace { grid-template-columns: 1fr; gap: 24px; }
-  .rates-strip { grid-template-columns: repeat(2, 1fr); }
-  .rate-cell:nth-child(2n) { border-right: none; }
-  .rate-cell { border-bottom: 1px solid var(--rule); }
+  .workspace {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  /* En pantallas medianas/chicas, monto y moneda conviven lado a lado para ahorrar altura */
+  .input-slab {
+    grid-template-columns: 1fr 124px;
+    align-items: end;
+    gap: 12px;
+  }
 }
 
-@media (max-width: 480px) {
-  body { padding: 20px 14px 64px; }
-  .rates-strip { grid-template-columns: 1fr; }
-  .rate-cell { border-right: none; }
-  .conversion-to { font-size: 18px; }
+@media (max-width: 600px) {
+  header {
+    align-items: center;
+  }
+
+  .header-meta {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+  }
+
+  /* En mobile, la tira de cotizaciones se vuelve deslizable horizontalmente con snap
+     para no ocupar media pantalla vertical antes del conversor */
+  .rates-strip {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .rates-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rate-cell,
+  .skeleton-cell {
+    flex: 0 0 148px;
+    scroll-snap-align: start;
+    border-right: 1px solid var(--rule);
+    border-bottom: none;
+  }
+
+  .conversion-row {
+    padding: 13px 4px;
+  }
+  .conversion-row:hover {
+    padding-left: 6px;
+  }
+
+  .toast {
+    left: 16px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .input-slab {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -584,6 +668,7 @@ button {
   <section class="ticker-strip" aria-label="Cotizaciones de referencia">
     <div class="strip-head">
       <span class="label-caps">Referencia · Base 1 USD</span>
+      <span class="label-caps" id="scroll-hint" style="display:none;">Deslizá &rarr;</span>
     </div>
     <div id="rates-grid" class="rates-strip"></div>
   </section>
@@ -599,15 +684,16 @@ button {
           class="mono"
           value="0"
           placeholder="0"
-          step="0.01"
+          step="any"
           inputmode="decimal"
           onfocus="selectAllAmount(this)"
           onclick="selectAllAmount(this)"
+          onmouseup="preventDeselect(event)"
           oninput="convertCurrency()"
         >
       </div>
       <div class="field">
-        <label for="from-currency">Moneda de origen</label>
+        <label for="from-currency">Divisa</label>
         <select id="from-currency" onchange="convertCurrency()"></select>
       </div>
     </div>
@@ -644,7 +730,7 @@ button {
             <label for="manual-currency">Cotización manual (por 1 USD)</label>
             <div class="form-inline">
               <select id="manual-currency"></select>
-              <input type="number" id="manual-rate" class="mono" placeholder="0.00" step="0.0001" inputmode="decimal" onfocus="this.select()">
+              <input type="number" id="manual-rate" class="mono" placeholder="0.00" step="any" inputmode="decimal" onfocus="selectAllAmount(this)" onmouseup="preventDeselect(event)">
               <button class="btn-accent btn-sm" onclick="setManualRate()">Fijar</button>
               <button class="btn-ghost btn-sm" onclick="clearManualRate()">Quitar</button>
             </div>
@@ -715,12 +801,25 @@ let lastCacheUpdate = null;
 let isOffline = false;
 let sessionData = { config: null, cachedRates: null, lastCacheUpdate: null };
 
-/* Selecciona todo el texto al entrar al input para sobrescribir de inmediato */
+/* Selecciona todo el texto en mobile y desktop sin que mouseup/touch lo deshaga */
 function selectAllAmount(el) {
   requestAnimationFrame(() => {
     el.select();
     try { el.setSelectionRange(0, el.value.length); } catch (_) {}
   });
+}
+
+function preventDeselect(e) {
+  if (document.activeElement === e.target && e.target.selectionStart === 0 && e.target.selectionEnd === e.target.value.length) {
+    e.preventDefault();
+  }
+}
+
+function updateScrollHint() {
+  const grid = document.getElementById('rates-grid');
+  const hint = document.getElementById('scroll-hint');
+  if (!grid || !hint) return;
+  hint.style.display = grid.scrollWidth > grid.clientWidth + 4 ? 'inline' : 'none';
 }
 
 function loadConfig() {
@@ -779,6 +878,7 @@ function renderRatesSkeleton() {
   grid.innerHTML = Array.from({ length: 4 }).map(() =>
     '<div class="skeleton-cell"><div class="skeleton-bar"></div><div class="skeleton-bar wide"></div></div>'
   ).join('');
+  updateScrollHint();
 }
 
 function init() {
@@ -809,6 +909,7 @@ function init() {
 
   window.addEventListener('online', handleOnline);
   window.addEventListener('offline', handleOffline);
+  window.addEventListener('resize', updateScrollHint);
 }
 
 function handleOnline() {
@@ -966,6 +1067,8 @@ function updateRatesDisplay(flash = false) {
     }
     el.textContent = txt;
   }
+
+  requestAnimationFrame(updateScrollHint);
 }
 
 function addCurrency() {
