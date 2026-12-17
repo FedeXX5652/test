@@ -19,162 +19,184 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./theme.css">
+<script src="./shared.js" defer></script>
 <style>
-.gender-row {
-  margin-bottom: 10px;
-}
-.cat-tabs {
+.sex-row { display: grid; grid-template-columns: minmax(0, 240px); margin-bottom: 10px; }
+.tab-group { margin-bottom: 10px; }
+.tab-group .label-caps { display: block; margin-bottom: 4px; }
+.garment-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--ink);
-  margin-bottom: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  border-top: 1px solid var(--ink);
+  border-left: 1px solid var(--ink);
 }
-.cat-tabs button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 64px;
+.garment-tabs button {
   border: none;
-  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
   background: transparent;
-  font-size: 12px;
-  line-height: 1.15;
+  font-size: 13px;
   white-space: normal;
-  text-align: center;
+  line-height: 1.15;
   padding: 8px 6px;
 }
-.cat-tabs button:first-child { border-left: none; }
-.cat-tabs button:hover { background: var(--surface-30); }
-.cat-tabs button[aria-selected="true"] { background: var(--accent-10); color: var(--accent-ink); }
-.cat-tabs svg { width: 22px; height: 22px; }
+.garment-tabs button:hover { background: var(--surface-30); }
+.garment-tabs button[aria-selected="true"] { background: var(--accent-10); color: var(--accent-ink); }
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   gap: clamp(18px, 3vw, 32px);
   align-items: start;
+  margin-top: 16px;
 }
 
-/* --- Selector por talle --- */
-.size-grid {
+/* --- Plano técnico --- */
+.stage-wrap {
+  border-top: 2px solid var(--rule-strong);
+  background:
+    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--bg-60);
+  position: relative;
+  overflow: hidden;
+}
+.stage-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg-60) 62%, transparent);
+  pointer-events: none;
+}
+.stage { position: relative; z-index: 1; aspect-ratio: 380 / 470; max-height: 600px; margin: 0 auto; }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.flat-fill { fill: var(--surface-30); stroke: none; }
+.flat-line { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.detail { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.seam { fill: none; stroke: var(--ink-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.btn-dot { fill: var(--bg-60); stroke: var(--ink); stroke-width: 1.2; }
+
+.dim-line { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+.dim-ext { stroke: var(--ink-muted); stroke-width: 1; stroke-dasharray: 2 3; fill: none; }
+.dim-arrow { fill: var(--ink); }
+.dim-tag rect { fill: var(--accent-10); stroke: var(--ink); stroke-width: 1; }
+.dim-tag text { font: 600 11px "JetBrains Mono", monospace; fill: var(--accent-ink); }
+.dim-tag.est rect { fill: var(--bg-60); stroke-dasharray: 3 2; }
+.dim-tag.est text { fill: var(--ink); }
+.dim { opacity: 0; animation: revealRow 0.35s var(--ease-mech) forwards; animation-delay: calc(var(--i, 0) * 70ms + 80ms); }
+
+.view-strip {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 0 10px 10px;
+  -webkit-overflow-scrolling: touch;
+}
+.view-strip button {
+  flex: 0 0 120px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--bg-60);
+  border: 1px solid var(--rule);
+  font-size: 11px;
+  font-weight: 700;
+}
+.view-strip button img { width: 100%; height: 64px; object-fit: contain; }
+.stage.cap { aspect-ratio: 470 / 260; }
+@media (prefers-color-scheme: dark) {
+  .cap-img { filter: invert(0.92) hue-rotate(180deg); }
+}
+.view-strip button[aria-pressed="true"] { border: 2px solid var(--ink); background: var(--accent-10); color: var(--accent-ink); }
+.stage-hint {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 8px;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.legend-note { font-size: 11.5px; color: var(--ink-muted); margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.legend-note .sw { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border: 1px solid var(--ink); }
+
+/* --- Controles y ficha --- */
+.controls { display: flex; flex-direction: column; gap: 12px; }
+.controls #spec, .controls #note { order: 10; }
+.chips {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
   border-top: 1px solid var(--rule);
   border-left: 1px solid var(--rule);
 }
-.size-grid button {
+.chips button {
   border: none;
   border-right: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
   background: var(--bg-60);
-  min-height: 48px;
   font-family: "JetBrains Mono", monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: 15px;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 4px 6px;
 }
-.size-grid button:hover { background: var(--surface-30); }
-.size-grid button[aria-pressed="true"] { background: var(--ink); color: var(--bg-60); }
+.chips button:hover { background: var(--surface-30); }
+.chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg-60); }
+.opt-chips { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+.opt-chips button { font-family: inherit; font-size: 12px; line-height: 1.2; white-space: normal; }
+.opt-chips button small { display: block; font-family: "JetBrains Mono", monospace; opacity: 0.75; color: inherit; }
+[hidden] { display: none !important; }
 
-.cm-input {
+.spec {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  border: 1px solid var(--ink);
-}
-.cm-input input {
-  border: none;
-  font-size: clamp(22px, 4vw, 28px);
-  font-weight: 600;
-  min-height: 52px;
-  width: 100%;
-  font-family: "JetBrains Mono", monospace;
-  font-variant-numeric: tabular-nums;
-}
-.cm-input input:focus { background: var(--accent-10); color: var(--accent-ink); outline: none; }
-.cm-input .unit {
-  display: flex;
-  align-items: center;
-  padding: 0 14px;
-  background: var(--surface-30);
-  border-left: 1px solid var(--ink);
-  font-family: "JetBrains Mono", monospace;
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-
-/* --- Resultado --- */
-.result-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 20px 0 8px;
-  flex-wrap: wrap;
-}
-.result-head .big { font-size: 15px; font-weight: 700; }
-.result-head .status { font-size: 12px; font-weight: 600; padding: 2px 8px; border: 1px solid currentColor; }
-.status.ok { color: var(--ok); }
-.status.warn { color: var(--warn); }
-.status.err { color: var(--err); }
-
-.equiv {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   border-top: 2px solid var(--rule-strong);
   border-left: 1px solid var(--rule);
 }
-.equiv-card {
-  padding: 12px;
-  border-right: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  min-width: 0;
+.spec-item { padding: 10px 12px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); min-width: 0; }
+.spec-item .k {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; margin-right: 6px;
+  background: var(--accent-10); color: var(--accent-ink); border: 1px solid var(--ink);
+  font: 700 11px "JetBrains Mono", monospace;
 }
-.equiv-card .sys { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
-.equiv-card .val { display: block; font-size: 28px; font-weight: 600; line-height: 1.1; margin-top: 4px; }
-.equiv-card .full { display: block; font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
-.equiv-card.origin { background: var(--surface-30); }
-.equiv-card.cm { background: var(--accent-10); color: var(--accent-ink); }
-.equiv-card.cm .sys, .equiv-card.cm .full { color: var(--accent-ink); opacity: 0.75; }
-.equiv-card.cm .val { font-size: 22px; }
+.spec-item.est .k { background: transparent; color: var(--ink); border-style: dashed; }
+.spec-item .name { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.spec-item .val { display: block; font-size: 20px; font-weight: 600; margin-top: 4px; }
+.spec-item .sub { display: block; font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+.measure-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; border: 1px solid var(--ink); }
+.measure-input input { border: none; font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 600; width: 100%; }
+.measure-input input:focus { background: var(--accent-10); color: var(--accent-ink); outline: none; }
+.measure-input .unit { display: flex; align-items: center; padding: 0 12px; background: var(--surface-30); border-left: 1px solid var(--ink); font-family: "JetBrains Mono", monospace; font-weight: 600; color: var(--ink-muted); }
+.note-box { border-left: 3px solid var(--accent-10); background: var(--surface-30); padding: 8px 12px; font-size: 12.5px; color: var(--ink-muted); }
+.note-box b { color: var(--ink); }
 
-/* Escala gráfica de rangos */
-.scale { margin-top: 18px; }
-.scale svg text { font-family: "JetBrains Mono", monospace; fill: currentColor; }
-.scale .seg { fill: var(--surface-30); stroke: var(--rule); transition: fill 0.2s var(--ease-mech); }
-.scale .seg.hit { fill: var(--accent-10); stroke: var(--ink); }
-.scale .marker { transition: transform 0.45s var(--ease-mech); }
-
-/* Tabla completa */
-.table-wrap { overflow-x: auto; margin-top: 22px; border: 1px solid var(--rule); }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; }
-th { background: var(--surface-30); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+/* --- Tabla --- */
+.table-block { margin-top: 18px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { padding: 8px 9px; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { background: var(--surface-30); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
 td { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+td.fix { text-decoration: underline dotted var(--warn); text-underline-offset: 3px; }
 tbody tr { cursor: pointer; transition: background-color 0.14s var(--ease-mech); }
 tbody tr:hover { background: var(--surface-30); }
 tbody tr.hit { background: var(--accent-10); color: var(--accent-ink); }
 
-/* Guía */
-.guide { position: sticky; top: 16px; }
-.guide .figure { max-width: 240px; margin: 4px auto 12px; }
-.guide p { font-size: 13.5px; margin: 0 0 10px; }
-.guide .source-note { font-size: 11.5px; margin: 12px 0 0; }
-.guide .tip {
-  border-left: 3px solid var(--accent-10);
-  padding: 6px 10px;
-  background: var(--bg-60);
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
-.guide .figure text { font-family: "JetBrains Mono", monospace; fill: currentColor; }
-
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .workspace { grid-template-columns: 1fr; }
-  .guide { position: static; }
+}
+@media (max-width: 560px) {
+  .sex-row { grid-template-columns: 1fr; }
+  .garment-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
-<script src="./shared.js" defer></script>
 </head>
 <body>
 <div class="container">
@@ -192,465 +214,1111 @@ tbody tr.hit { background: var(--accent-10); color: var(--accent-ink); }
   <header class="view-header">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6"><path d="M6 24 H58 V42 H6 Z M16 24 V32 M26 24 V30 M36 24 V34 M46 24 V30"/></svg>
+        <svg width="18" height="18" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5"><path d="M22 8 Q32 16 42 8 L58 18 L52 30 L46 27 V58 H18 V27 L12 30 L6 18 Z"/></svg>
       </span>
       <h1>Conversor de talles</h1>
     </div>
-    <div class="header-meta"><span>Tablas offline · medidas en cm</span></div>
+    <div class="header-meta"><span>Guía Internacional de Talles · puntos de medida estilo ISO 18890</span></div>
   </header>
 
-  <div class="segmented gender-row" role="group" aria-label="Ropa de" id="gender-tabs">
-    <button type="button" data-gender="m">Hombre</button>
-    <button type="button" data-gender="w">Mujer</button>
+  <div class="sex-row">
+    <div class="segmented" role="group" aria-label="Sexo" id="sex-tabs">
+      <button type="button" data-sex="m">Hombre</button>
+      <button type="button" data-sex="w">Mujer</button>
+    </div>
   </div>
-  <div class="cat-tabs" role="tablist" id="cat-tabs" aria-label="Categoría"></div>
+  <div class="tab-group">
+    <span class="label-caps">Prendas</span>
+    <div class="garment-tabs" role="tablist" aria-label="Prendas" id="tabs-garments"></div>
+  </div>
+  <div class="tab-group">
+    <span class="label-caps">Calzado y accesorios</span>
+    <div class="garment-tabs" role="tablist" aria-label="Accesorios" id="tabs-acc"></div>
+  </div>
 
   <main class="workspace">
-    <section aria-label="Consulta">
-      <div class="panel">
-        <div class="field" style="margin-bottom:12px;">
-          <span class="field-label">Consultar</span>
-          <div class="segmented" role="group" aria-label="Modo de consulta">
-            <button type="button" id="mode-size">Por talle</button>
-            <button type="button" id="mode-cm">Por medida (cm)</button>
-          </div>
-        </div>
-
-        <div id="by-size">
-          <div class="field" style="margin-bottom:12px;">
-            <span class="field-label">Sistema de origen</span>
-            <div class="segmented" role="group" aria-label="Sistema de origen" id="sys-tabs"></div>
-          </div>
-          <div class="field">
-            <span class="field-label">Talle</span>
-            <div class="size-grid" id="size-grid"></div>
-          </div>
-        </div>
-
-        <div id="by-cm" hidden>
-          <div class="field">
-            <label for="cm" id="cm-label">Medida</label>
-            <div class="cm-input">
-              <input type="text" id="cm" inputmode="decimal" placeholder="0" autocomplete="off">
-              <span class="unit">cm</span>
-            </div>
-          </div>
-        </div>
+    <section aria-label="Plano de la prenda">
+      <div class="stage-wrap">
+        <div class="stage" id="stage"></div>
+        <div class="view-strip" id="view-strip" hidden></div>
+        <div class="stage-hint"><span id="stage-left">Plano frontal · cotas en cm</span><span class="mono" id="stage-right"></span></div>
       </div>
-
-      <div id="result"></div>
-      <div class="scale" id="scale" aria-hidden="true"></div>
-
-      <div class="table-wrap">
-        <table id="table"></table>
+      <div class="legend-note">
+        <span><span class="sw" style="background:var(--accent-10)"></span>Dato de la guía</span>
+        <span><span class="sw" style="border-style:dashed"></span>Estimado (la guía no lo publica)</span>
+        <span><span class="sw" style="border-color:var(--warn);border-style:dotted"></span>Valor corregido</span>
       </div>
     </section>
 
-    <aside class="panel guide" aria-labelledby="guide-title">
-      <h2 class="section-title" id="guide-title"><span>Cómo medir</span></h2>
-      <div id="guide"></div>
-    </aside>
+    <section class="controls" aria-label="Talle y calce">
+      <div class="field" id="line-field" hidden>
+        <span class="field-label">Línea</span>
+        <div class="chips opt-chips" id="line-chips"></div>
+      </div>
+      <div class="field">
+        <span class="field-label">Sistema</span>
+        <div class="segmented" role="group" aria-label="Sistema de talle" id="sys-tabs"></div>
+      </div>
+      <div class="field">
+        <span class="field-label">Talle</span>
+        <div class="chips" id="size-chips"></div>
+      </div>
+      <div class="field" id="measure-field">
+        <label for="measure" id="measure-label">Buscar por medida</label>
+        <div class="measure-input">
+          <input type="text" id="measure" inputmode="decimal" placeholder="0" autocomplete="off">
+          <span class="unit">cm</span>
+        </div>
+        <span class="hint" id="measure-hint"></span>
+      </div>
+      <div class="field" id="extra-field" hidden>
+        <span class="field-label" id="extra-label"></span>
+        <div class="chips opt-chips" id="extra-chips"></div>
+      </div>
+      <div class="field" id="sub-field" hidden>
+        <span class="field-label">Tipo</span>
+        <div class="chips opt-chips" id="sub-chips"></div>
+      </div>
+      <div class="field" id="ease-field" hidden>
+        <span class="field-label">Calce / holgura (CYC)</span>
+        <div class="chips opt-chips" id="ease-chips"></div>
+      </div>
+      <div class="spec" id="spec"></div>
+      <div class="note-box" id="note"></div>
+    </section>
   </main>
+
+  <section class="table-block" aria-labelledby="table-title">
+    <h2 class="section-title" id="table-title"><span id="table-name">Tabla</span><span>Tocá una fila para elegir</span></h2>
+    <div class="table-wrap"><table id="table"></table></div>
+  </section>
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const C = window.Compendio;
+  'use strict';
 
-  /* ------------------------------ Datos offline ----------------------------- */
-  // Calzado: tabla de referencia de la industria (guía de talles de Nike), indexada por largo del pie.
-  //   Hombre: cm = US + 18 · UK = US − 1      Mujer: cm = US + 17 · UK = US − 2,5
-  //   EU según la misma guía · BR ≈ EU − 2 (aprox.) · JP = cm · Mondopoint (ISO 9407, también KR/CN) = mm
-  const SHOE_SYSTEMS = ['EU', 'US', 'UK', 'BR', 'JP/CM', 'MP'];
-  const SHOE_EU_M = { 6: 38.5, 6.5: 39, 7: 40, 7.5: 40.5, 8: 41, 8.5: 42, 9: 42.5, 9.5: 43, 10: 44, 10.5: 44.5, 11: 45, 11.5: 45.5, 12: 46, 12.5: 47, 13: 47.5, 14: 48.5 };
-  const SHOE_EU_W = { 4: 34.5, 4.5: 35, 5: 35.5, 5.5: 36, 6: 36.5, 6.5: 37.5, 7: 38, 7.5: 38.5, 8: 39, 8.5: 40, 9: 40.5, 9.5: 41, 10: 42, 10.5: 42.5, 11: 43, 11.5: 44 };
-  function shoeTable(euByUs, cmOffset, ukOffset) {
-    const label = (n) => String(n).replace('.', ',');
-    return Object.keys(euByUs).map(Number).sort((a, b) => a - b).map((us) => {
-      const cm = us + cmOffset;
-      const eu = euByUs[us];
-      return {
-        s: { EU: label(eu), US: label(us), UK: label(us - ukOffset), BR: String(Math.floor(eu - 2)), 'JP/CM': label(cm), MP: String(cm * 10) },
-        r: [Math.round((cm - 0.2) * 10) / 10, Math.round((cm + 0.2) * 10) / 10]
-      };
-    });
-  }
+  /* ==========================================================================
+     Utilidades
+     ========================================================================== */
+  const num = (v) => {
+    if (v == null || v === '—') return NaN;
+    const m = String(v).replace(/(\d),(\d)/g, '$1.$2').match(/\d+(?:\.\d+)?/g);
+    if (!m) return NaN;
+    const a = m.map(Number);
+    return a.length > 1 ? (a[0] + a[1]) / 2 : a[0];
+  };
+  const fmt = (n, d = 1) => isFinite(n) ? new Intl.NumberFormat('es-AR', { maximumFractionDigits: d }).format(n) : '—';
+  const r05 = (n) => Math.round(n * 2) / 2;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // Valores con "*" son correcciones de errores de la guía (se marcan en la tabla)
+  const clean = (v) => String(v ?? '—').replace('*', '');
 
-  const CATS = {
-    'tops-m': {
-      label: 'Remeras', gender: 'm', fig: 'torso', key: 'chest', cmLabel: 'Contorno de pecho',
-      tip: 'Pasá la cinta por la parte más ancha del pecho, justo debajo de las axilas, con los brazos relajados y la cinta paralela al piso.',
-      extra: 'Si quedás entre dos talles, elegí el mayor para calce holgado.',
-      systems: ['EU/AR', 'US/UK', 'IT', 'FR', 'JP'],
-      table: [
-        { s: { 'EU/AR': 'XS', 'US/UK': 'XS', IT: '44', FR: '34', JP: 'SS' }, r: [80, 86] },
-        { s: { 'EU/AR': 'S', 'US/UK': 'S', IT: '46', FR: '36', JP: 'S' }, r: [87, 91] },
-        { s: { 'EU/AR': 'M', 'US/UK': 'M', IT: '48', FR: '38', JP: 'M' }, r: [92, 96] },
-        { s: { 'EU/AR': 'L', 'US/UK': 'L', IT: '50', FR: '40', JP: 'L' }, r: [97, 102] },
-        { s: { 'EU/AR': 'XL', 'US/UK': 'XL', IT: '52', FR: '42', JP: 'LL' }, r: [103, 108] },
-        { s: { 'EU/AR': 'XXL', 'US/UK': 'XXL', IT: '54', FR: '44', JP: '3L' }, r: [109, 116] },
-        { s: { 'EU/AR': '3XL', 'US/UK': '3XL', IT: '56', FR: '46', JP: '4L' }, r: [117, 124] }
+  /* ==========================================================================
+     Calces (Craft Yarn Council, citado en la guía)
+     ========================================================================== */
+  const EASES = [
+    { id: 'neg', label: 'Muy ajustado', cm: -7.5, sub: '−5 a −10 cm' },
+    { id: 'zero', label: 'Al cuerpo', cm: 0, sub: '0 cm' },
+    { id: 'classic', label: 'Clásico', cm: 7.5, sub: '+5 a +10 cm' },
+    { id: 'loose', label: 'Suelto', cm: 12.5, sub: '+10 a +15 cm' },
+    { id: 'over', label: 'Oversized', cm: 17.5, sub: '+15 cm o más' }
+  ];
+
+  /* ==========================================================================
+     Líneas especiales de mujer (guía: escalas DE Short/Tall, ASOS, US Plus)
+     ========================================================================== */
+  const LINES = [
+    { id: 'std', label: 'Estándar', sub: '164–170 cm', len: 0, inseam: 0, info: '' },
+    { id: 'petite', label: 'Petite', sub: '< 164 cm', len: -4, inseam: -5, info: 'Petite (ASOS UK 2–16): busto 73,5–101 · cintura 55,5–83 · cadera 80–107,5 cm. Tiro, manga y torso acortados. Alemania Short: talles 16–27 (mitad del 32–54).' },
+    { id: 'tall', label: 'Tall', sub: '> 170 cm', len: 4, inseam: 6, info: 'Tall (ASOS UK 4–18): busto 78–110,5 · cintura 60–92,5 · cadera 83,5–116 cm. Torso y piernas alargados. Alemania Tall: talles 64–108 (doble del 32–54).' },
+    { id: 'curve', label: 'Curve', sub: 'UK 18–30', len: 0, inseam: 0, info: 'Curve (ASOS UK 18–30): busto 109–151 · cintura 91–133 · cadera 116,5–158,5 cm.' },
+    { id: 'plus', label: 'Plus US', sub: '14W–28W', len: 0, inseam: 0, info: 'Plus US (1X–4X, 14W–28W): busto 111,8–147,3 · cintura 94–129,5 · cadera 119,4–154,9 cm.' },
+    { id: 'mat', label: 'Maternidad', sub: 'UK 4–22', len: 0, inseam: 0, info: 'Maternidad (ASOS UK 4–22): busto 81–128,5 · cintura 90–137,5 · cadera 84–131,5 cm. Cintura ampliada, hombros iguales.' }
+  ];
+
+  /* ==========================================================================
+     Datos de la guía. "*" = corregido por inconsistencia (ver nota en tabla).
+     ========================================================================== */
+  const DATA = {
+    mTops: {
+      name: 'Superiores casuales hombre', primary: 'chest', mid: 2,
+      systems: { Letra: 'size', 'EU (sweater)': 'eu', China: 'cn' },
+      cols: [['size', 'Letra'], ['eu', 'EU (sweater)'], ['cn', 'China'], ['chest', 'Pecho corp.'], ['flatW', 'Remera: ancho plano'], ['flatL', 'Remera: largo']],
+      rows: [
+        { size: 'XS', eu: '—', cn: '165/84A', chest: '84–90*', flatW: '—', flatL: '—' },
+        { size: 'S', eu: '38/40', cn: '—', chest: '91–95*', flatW: '45,7', flatL: '71,1' },
+        { size: 'M', eu: '42/44', cn: '175/92A', chest: '96–100*', flatW: '50,8', flatL: '73,7' },
+        { size: 'L', eu: '46/48', cn: '—', chest: '101–106*', flatW: '55,9', flatL: '76,2' },
+        { size: 'XL', eu: '50/52', cn: '—', chest: '107–116*', flatW: '61', flatL: '78,7' },
+        { size: 'XXL', eu: '52/54', cn: '—', chest: '117–124*', flatW: '66', flatL: '81,3' },
+        { size: '3XL', eu: '—', cn: '—', chest: '125–136*', flatW: '71,1', flatL: '83,8' }
+      ],
+      fixNote: 'Pecho: la guía superpone rangos (L 101–108 / XL 106–116), da XXL como "124" y deja 3XL vacío; se hicieron contiguos.'
+    },
+    mShirt: {
+      name: 'Camisas de vestir hombre', primary: 'chest', mid: 3,
+      systems: { 'Cuello US/UK': 'us', 'Cuello EU': 'eu', Letra: 'size' },
+      cols: [['size', 'Letra'], ['us', 'US/UK (pulg.)'], ['eu', 'EU/FR (cm)'], ['jp', 'JP/AU'], ['in', 'India'], ['chest', 'Pecho corp.'], ['sleeve', 'Manga (nuca–muñeca)']],
+      rows: [
+        { size: 'XS', us: '14', eu: '35–36', jp: '—', in: '38', chest: '84–86', sleeve: '80–81' },
+        { size: 'S', us: '14,5', eu: '37', jp: '37', in: '39', chest: '86–91', sleeve: '81–84' },
+        { size: 'S/M', us: '15', eu: '38', jp: '38', in: '—', chest: '91–97', sleeve: '81–89' },
+        { size: 'M', us: '15,5', eu: '39–40', jp: '39', in: '40', chest: '97–102', sleeve: '84–86' },
+        { size: 'L', us: '16', eu: '41', jp: '41', in: '—', chest: '107', sleeve: '86–89' },
+        { size: 'L', us: '16,5', eu: '42', jp: '42', in: '42', chest: '112', sleeve: '86–89' },
+        { size: 'XL', us: '17', eu: '43', jp: '43', in: '—', chest: '117', sleeve: '89–91' },
+        { size: 'XL', us: '17,5', eu: '44–45', jp: '44', in: '44', chest: '122', sleeve: '89–91' },
+        { size: 'XXL', us: '18', eu: '46', jp: '45', in: '46', chest: '127', sleeve: '91–94' },
+        { size: 'XXL/3XL', us: '18,5–19', eu: '47–48', jp: '—', in: '—', chest: '132–137', sleeve: '91–94' },
+        { size: '4XL', us: '19,5–20', eu: '49–50', jp: '—', in: '—', chest: '147', sleeve: '—' },
+        { size: '5XL', us: '20,5–21', eu: '51–52', jp: '—', in: '—', chest: '157', sleeve: '—' }
       ]
     },
-    'pants-m': {
-      label: 'Pantalones', gender: 'm', fig: 'waist', key: 'waist', cmLabel: 'Contorno de cintura',
-      tip: 'Medí la cintura natural a la altura del ombligo, sin apretar ni contraer el abdomen.',
-      extra: 'El largo (tiro interno) se mide desde la entrepierna hasta el tobillo.',
-      systems: ['EU/AR', 'US/UK', 'IT', 'FR'],
-      table: [
-        { s: { 'EU/AR': '38', 'US/UK': '28', IT: '38', FR: '38' }, r: [70, 74] },
-        { s: { 'EU/AR': '40', 'US/UK': '30', IT: '40', FR: '40' }, r: [75, 79] },
-        { s: { 'EU/AR': '42', 'US/UK': '32', IT: '42', FR: '42' }, r: [80, 84] },
-        { s: { 'EU/AR': '44', 'US/UK': '34', IT: '44', FR: '44' }, r: [85, 89] },
-        { s: { 'EU/AR': '46', 'US/UK': '36', IT: '46', FR: '46' }, r: [90, 94] },
-        { s: { 'EU/AR': '48', 'US/UK': '38', IT: '48', FR: '48' }, r: [95, 99] },
-        { s: { 'EU/AR': '50', 'US/UK': '40', IT: '50', FR: '50' }, r: [100, 104] },
-        { s: { 'EU/AR': '52', 'US/UK': '42', IT: '52', FR: '52' }, r: [105, 110] }
+    mSuit: {
+      name: 'Sacos, trajes y abrigos hombre', primary: 'chest', mid: 5,
+      systems: { 'US/UK': 'us', 'EU/IT/FR/DE/RU': 'eu', Corea: 'kr' },
+      cols: [['us', 'US/UK'], ['eu', 'EU/IT/FR/DE/RU'], ['jp', 'Japón'], ['kr', 'Corea'], ['size', 'Letra'], ['chest', 'Pecho corp.'], ['waist', 'Cintura (drop −6")']],
+      rows: [
+        { us: '30', eu: '40', jp: '32', kr: '80', size: 'XXS', chest: '76,2', waist: '61' },
+        { us: '32', eu: '42', jp: '34', kr: '85', size: 'XS', chest: '81,3', waist: '66' },
+        { us: '34', eu: '44', jp: '36', kr: '90', size: 'S', chest: '86,4', waist: '71,1' },
+        { us: '36', eu: '46', jp: '38', kr: '95', size: 'S', chest: '91', waist: '76,2' },
+        { us: '38', eu: '48', jp: '40', kr: '100', size: 'M', chest: '96–97', waist: '81,3' },
+        { us: '40', eu: '50', jp: '42', kr: '105', size: 'M', chest: '101–102', waist: '86,4' },
+        { us: '42', eu: '52', jp: '44', kr: '110', size: 'L', chest: '106–107', waist: '91,4' },
+        { us: '44', eu: '54', jp: '46', kr: '115', size: 'L', chest: '111–112', waist: '96,5' },
+        { us: '46', eu: '56', jp: '48', kr: '120', size: 'XL', chest: '117', waist: '101,6' },
+        { us: '48', eu: '58', jp: '50', kr: '125', size: 'XXL', chest: '122', waist: '106,7' },
+        { us: '50', eu: '60', jp: '52', kr: '130', size: 'XXXL', chest: '127', waist: '111,8' },
+        { us: '52', eu: '62', jp: '—', kr: '—', size: '—', chest: '132,1', waist: '116,8' },
+        { us: '54', eu: '64', jp: '—', kr: '—', size: '—', chest: '137,2', waist: '121,9' }
+      ],
+      fixNote: 'Japón: la guía usa una escala 32–52 de fuente comercial; la norma JIS etiqueta sastrería por contextura (Y/A/AB/B) + número. Tomarlo como aproximado.'
+    },
+    mPants: {
+      name: 'Pantalones, jeans y shorts hombre', primary: 'waist', mid: 4,
+      systems: { 'US/UK (W)': 'us', 'EU etiqueta': 'eu', Argentina: 'ar' },
+      cols: [['us', 'US/UK (W)'], ['eu', 'EU etiqueta'], ['ar', 'Argentina'], ['waist', 'Cintura corp.'], ['hip', 'Cadera'], ['thigh', 'Muslo']],
+      rows: [
+        { us: '28', eu: '44', ar: '38', waist: '71–76', hip: '87,6–88,9', thigh: '54,6–55,9' },
+        { us: '29', eu: '45*', ar: '—', waist: '74,9–76,2', hip: '90,2–91,4', thigh: '55,9–57,2' },
+        { us: '30', eu: '46', ar: '40', waist: '76–80', hip: '92,7–94', thigh: '57,2–58,4' },
+        { us: '31', eu: '47*', ar: '—', waist: '80–81,3', hip: '95,3–96,5', thigh: '58,4–59,7' },
+        { us: '32', eu: '48', ar: '42', waist: '81–84', hip: '97,8–99,1', thigh: '59,7–61' },
+        { us: '33', eu: '49*', ar: '—', waist: '85,1–86,4', hip: '100,3–101,6', thigh: '61–62,2*' },
+        { us: '34', eu: '50', ar: '44', waist: '86–89', hip: '102,9–104,1', thigh: '61–63,5' },
+        { us: '36', eu: '52', ar: '46', waist: '91–95', hip: '108–110,5', thigh: '66–68,6' },
+        { us: '38', eu: '54', ar: '48', waist: '96–100', hip: '113–115,6', thigh: '68,6–71,1' },
+        { us: '40', eu: '56', ar: '50', waist: '100–105', hip: '118,1–120,7', thigh: '69,2–71,8' },
+        { us: '42', eu: '58', ar: '52', waist: '104–110', hip: '123,2–125,7', thigh: '71,1–73,7' }
+      ],
+      fixNote: 'EU impares completados con la regla de la propia guía (US + 16). Muslo W33: la guía da un mínimo (58,4) menor que W32.'
+    },
+    wTops: {
+      name: 'Vestidos, blusas, sacos y abrigos mujer', primary: 'bust', mid: 4,
+      systems: { Letra: 'size', US: 'us', 'UK/AU': 'uk', 'FR/ES': 'fr', 'DE/NL': 'de', IT: 'it', AR: 'ar' },
+      cols: [['size', 'Letra'], ['us', 'US'], ['uk', 'UK/AU'], ['fr', 'FR/ES'], ['de', 'DE/NL/SE'], ['it', 'IT'], ['jp', 'JP'], ['kr', 'KR'], ['cn', 'CN'], ['ru', 'RU'], ['ar', 'AR'], ['bust', 'Busto'], ['waist', 'Cintura'], ['hip', 'Cadera']],
+      rows: [
+        { size: 'XXS', us: '0', uk: '4', fr: '32', de: '30', it: '36', jp: '5', kr: '44', cn: '155/76A', ru: '38', ar: '—', bust: '78–80', waist: '60–62', hip: '85–87' },
+        { size: 'XS', us: '2', uk: '6', fr: '34', de: '32', it: '38', jp: '7', kr: '44/55', cn: '155/80A', ru: '38/40', ar: '38', bust: '81–83', waist: '63–65', hip: '88–90' },
+        { size: 'S', us: '4', uk: '8', fr: '36', de: '34', it: '40', jp: '9', kr: '55', cn: '160/84A', ru: '40', ar: '40', bust: '84–86', waist: '66–68', hip: '91–93' },
+        { size: 'S/M', us: '6', uk: '10', fr: '38', de: '36', it: '42', jp: '11', kr: '55/66', cn: '165/88A', ru: '42/44', ar: '42', bust: '87–89', waist: '69–71', hip: '94–96' },
+        { size: 'M', us: '8', uk: '12', fr: '40', de: '38', it: '44', jp: '13', kr: '66', cn: '165/92A', ru: '46', ar: '44', bust: '90–93', waist: '72–75', hip: '97–100' },
+        { size: 'L', us: '10', uk: '14', fr: '42', de: '40', it: '46', jp: '15', kr: '77', cn: '170/96A', ru: '48', ar: '46', bust: '94–97', waist: '76–79', hip: '101–104' },
+        { size: 'L/XL', us: '12', uk: '16', fr: '44', de: '42', it: '48', jp: '17', kr: '77/88', cn: '170/100A', ru: '50', ar: '48', bust: '98–102', waist: '80–84', hip: '105–109' },
+        { size: 'XL', us: '14', uk: '18', fr: '46', de: '44', it: '50', jp: '19', kr: '—', cn: '—', ru: '52*', ar: '50', bust: '103–108', waist: '85–89', hip: '110–114' },
+        { size: 'XXL', us: '16', uk: '20', fr: '48', de: '46', it: '52', jp: '21', kr: '—', cn: '—', ru: '54*', ar: '52', bust: '109–114*', waist: '90–92*', hip: '115–118*' },
+        { size: 'XXL/3XL', us: '18', uk: '22', fr: '50', de: '48', it: '54', jp: '23', kr: '—', cn: '—', ru: '56*', ar: '54', bust: '115–120*', waist: '93–98*', hip: '119–124*' },
+        { size: '3XL/4XL', us: '20–22', uk: '24–26', fr: '52–54', de: '50–52', it: '56–58', jp: '—', kr: '—', cn: '—', ru: '58–60*', ar: '56', bust: '121–126*', waist: '99–105*', hip: '125–132*' }
+      ],
+      fixNote: 'Desde XL la guía mezcla dos fuentes y los rangos se pisan (XL y XXL arrancan en 103 de busto); se hicieron contiguos. RU saltaba 50→54→58: se continuó de a 2.'
+    },
+    wBottoms: {
+      name: 'Jeans, pantalones y polleras mujer', primary: 'hip', mid: 6,
+      systems: { 'Jean (W)': 'w', US: 'us', Letra: 'size', 'EU/DE': 'eu', 'FR/ES': 'fr', IT: 'it' },
+      cols: [['w', 'Jean (W)'], ['us', 'US'], ['size', 'Letra'], ['uk', 'UK'], ['eu', 'EU/DE'], ['fr', 'FR/ES'], ['it', 'IT'], ['jp', 'JP'], ['waist', 'Cintura corp.'], ['hip', 'Cadera corp.']],
+      rows: [
+        { w: '23', us: '00', size: 'XXS', uk: '2', eu: '30', fr: '32', it: '36', jp: '—', waist: '59,7–62,2', hip: '83,8–87,6' },
+        { w: '24', us: '00/0', size: 'XXS', uk: '2–4', eu: '30–32', fr: '34', it: '38', jp: '—', waist: '62,2–64,8', hip: '86,4–90,2' },
+        { w: '25–26', us: '0/2', size: 'XS', uk: '4–6', eu: '32–34', fr: '34–36', it: '38–40', jp: '5–7', waist: '64,8–69,9', hip: '87,6–92,7' },
+        { w: '27', us: '4', size: 'XS/S', uk: '6–8', eu: '34', fr: '36', it: '40', jp: '9', waist: '70–72', hip: '94–98' },
+        { w: '28', us: '6', size: 'S', uk: '8–10', eu: '36', fr: '38', it: '42', jp: '11', waist: '72–75', hip: '96,5–100,3' },
+        { w: '29', us: '8', size: 'S/M', uk: '8–12', eu: '36–38', fr: '38–40', it: '42–44', jp: '13', waist: '74,9–77,5', hip: '99,1–102,9' },
+        { w: '30', us: '10', size: 'M', uk: '10–14', eu: '38–40', fr: '40', it: '44', jp: '15', waist: '77–80', hip: '101,6–105,4' },
+        { w: '31', us: '12', size: 'M', uk: '10–16', eu: '38–42', fr: '40–42', it: '44–46', jp: '17', waist: '80–83', hip: '104–108' },
+        { w: '32', us: '14', size: 'L', uk: '12–18', eu: '40–44', fr: '42', it: '46', jp: '19', waist: '83–85', hip: '106,7–110,5' },
+        { w: '33', us: '16', size: 'L', uk: '12–20', eu: '40–46', fr: '42–44', it: '46–48', jp: '21', waist: '85,1–87,6', hip: '109,2–113' },
+        { w: '34', us: '18', size: 'XL', uk: '14–22', eu: '42–48', fr: '44', it: '48', jp: '23', waist: '88–93', hip: '113–118,1' },
+        { w: '36', us: '20', size: 'XL', uk: '14–24', eu: '44–50', fr: '46', it: '50', jp: '—', waist: '92,7–97,8', hip: '118,1–123,2' },
+        { w: '38', us: '22', size: 'XXL', uk: '16–26', eu: '46–52', fr: '48', it: '52', jp: '—', waist: '97,8–102,9', hip: '123,2–128,3' },
+        { w: '40', us: '24', size: 'XXL', uk: '18–28', eu: '48–54', fr: '50', it: '54', jp: '—', waist: '103–108', hip: '128,3–133,4' },
+        { w: '42', us: '26', size: 'XXXL', uk: '20', eu: '50', fr: '52', it: '56', jp: '—', waist: '108–113', hip: '133,4–138,4' }
       ]
-    },
-    'tops-w': {
-      label: 'Tops', gender: 'w', fig: 'bust', key: 'bust', cmLabel: 'Contorno de busto',
-      tip: 'Medí el busto por la parte más prominente, con la cinta horizontal y sin ajustar.',
-      extra: 'Si estás entre dos talles, elegí el más grande.',
-      systems: ['EU/AR', 'US', 'UK', 'IT', 'FR', 'JP'],
-      table: [
-        { s: { 'EU/AR': '34', US: '0', UK: '6', IT: '36', FR: '34', JP: '5' }, r: [76, 80] },
-        { s: { 'EU/AR': '36', US: '2', UK: '8', IT: '38', FR: '36', JP: '7' }, r: [81, 84] },
-        { s: { 'EU/AR': '38', US: '4', UK: '10', IT: '40', FR: '38', JP: '9' }, r: [85, 88] },
-        { s: { 'EU/AR': '40', US: '6', UK: '12', IT: '42', FR: '40', JP: '11' }, r: [89, 92] },
-        { s: { 'EU/AR': '42', US: '8', UK: '14', IT: '44', FR: '42', JP: '13' }, r: [93, 96] },
-        { s: { 'EU/AR': '44', US: '10', UK: '16', IT: '46', FR: '44', JP: '15' }, r: [97, 101] },
-        { s: { 'EU/AR': '46', US: '12', UK: '18', IT: '48', FR: '46', JP: '17' }, r: [102, 106] },
-        { s: { 'EU/AR': '48', US: '14', UK: '20', IT: '50', FR: '48', JP: '19' }, r: [107, 112] }
-      ]
-    },
-    'pants-w': {
-      label: 'Pantalones', gender: 'w', fig: 'hip', key: 'hip', cmLabel: 'Contorno de cadera',
-      tip: 'Medí la cadera por la parte más ancha, con los pies juntos.',
-      extra: 'En cortes de tiro alto, chequeá también la cintura a la altura del ombligo.',
-      systems: ['EU/AR', 'US', 'UK', 'IT', 'FR'],
-      table: [
-        { s: { 'EU/AR': '34', US: '0', UK: '6', IT: '36', FR: '34' }, r: [82, 86] },
-        { s: { 'EU/AR': '36', US: '2', UK: '8', IT: '38', FR: '36' }, r: [87, 90] },
-        { s: { 'EU/AR': '38', US: '4', UK: '10', IT: '40', FR: '38' }, r: [91, 94] },
-        { s: { 'EU/AR': '40', US: '6', UK: '12', IT: '42', FR: '40' }, r: [95, 98] },
-        { s: { 'EU/AR': '42', US: '8', UK: '14', IT: '44', FR: '42' }, r: [99, 102] },
-        { s: { 'EU/AR': '44', US: '10', UK: '16', IT: '46', FR: '44' }, r: [103, 107] },
-        { s: { 'EU/AR': '46', US: '12', UK: '18', IT: '48', FR: '46' }, r: [108, 112] },
-        { s: { 'EU/AR': '48', US: '14', UK: '20', IT: '50', FR: '48' }, r: [113, 118] }
-      ]
-    },
-    'shoes-m': {
-      label: 'Calzado', gender: 'm', fig: 'foot', key: 'foot', cmLabel: 'Largo del pie',
-      tip: 'Apoyá el pie sobre una hoja contra la pared, marcá el dedo más largo y medí desde el talón.',
-      extra: 'Medí al final del día, con medias, y usá el pie más largo.',
-      systems: SHOE_SYSTEMS,
-      table: shoeTable(SHOE_EU_M, 18, 1)
-    },
-    'shoes-w': {
-      label: 'Calzado', gender: 'w', fig: 'foot', key: 'foot', cmLabel: 'Largo del pie',
-      tip: 'Apoyá el pie sobre una hoja contra la pared, marcá el dedo más largo y medí desde el talón.',
-      extra: 'Si dudás entre dos talles, elegí el más grande.',
-      systems: SHOE_SYSTEMS,
-      table: shoeTable(SHOE_EU_W, 17, 2.5)
     }
   };
 
-  const SYS_FULL = {
-    'EU/AR': 'Europa · Argentina', EU: 'Europa', 'US/UK': 'EE. UU. · Reino Unido',
-    US: 'Estados Unidos', UK: 'Reino Unido', IT: 'Italia', FR: 'Francia', JP: 'Japón',
-    'JP/CM': 'Japón · cm', MP: 'Mondopoint · KR / CN (mm)', BR: 'Brasil · aprox.'
-  };
-  const TOLERANCE_CM = 10;
-  const TOLERANCE_FOOT_CM = 1.5;
-
-  /* ----------------------------- Ilustraciones ----------------------------- */
-  // Figuras de línea: silueta en tinta, medida en amarillo señal con trazo animado.
-  const FIGS = {
-    torso: `<svg class="figure" viewBox="0 0 200 180" role="img" aria-label="Contorno de pecho bajo las axilas">
-      <path d="M70 20 Q100 34 130 20 L172 44 L160 82 L142 74 L142 168 L58 168 L58 74 L40 82 L28 44 Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="miter"/>
-      <path d="M86 23 Q100 40 114 23" fill="none" class="fig-muted" stroke-width="1.5"/>
-      <path d="M58 84 Q100 100 142 84" fill="none" class="fig-accent fig-draw" stroke-width="5" style="--len:100"/>
-      <path d="M58 84 Q100 70 142 84" fill="none" class="fig-accent" stroke-width="2" stroke-dasharray="4 4"/>
-      <text x="100" y="118" text-anchor="middle" font-size="11" font-weight="600">PECHO</text></svg>`,
-    bust: `<svg class="figure" viewBox="0 0 200 180" role="img" aria-label="Contorno de busto en la parte más prominente">
-      <path d="M74 18 Q100 30 126 18 L164 40 L152 76 L138 70 Q146 110 136 126 Q150 150 146 170 L54 170 Q50 150 64 126 Q54 110 62 70 L48 76 L36 40 Z" fill="none" stroke="currentColor" stroke-width="2.5"/>
-      <path d="M62 90 Q100 108 138 90" fill="none" class="fig-accent fig-draw" stroke-width="5" style="--len:100"/>
-      <path d="M62 90 Q100 76 138 90" fill="none" class="fig-accent" stroke-width="2" stroke-dasharray="4 4"/>
-      <text x="100" y="140" text-anchor="middle" font-size="11" font-weight="600">BUSTO</text></svg>`,
-    waist: `<svg class="figure" viewBox="0 0 200 180" role="img" aria-label="Contorno de cintura a la altura del ombligo">
-      <path d="M60 20 L140 20 L146 64 L136 172 L108 172 L100 92 L92 172 L64 172 L54 64 Z" fill="none" stroke="currentColor" stroke-width="2.5"/>
-      <line x1="60" y1="34" x2="140" y2="34" class="fig-muted" stroke-width="1.5"/>
-      <path d="M58 30 Q100 46 142 30" fill="none" class="fig-accent fig-draw" stroke-width="5" style="--len:100"/>
-      <path d="M58 30 Q100 18 142 30" fill="none" class="fig-accent" stroke-width="2" stroke-dasharray="4 4"/>
-      <line x1="160" y1="92" x2="160" y2="170" class="fig-muted" stroke-width="1.5" stroke-dasharray="3 3"/>
-      <text x="100" y="62" text-anchor="middle" font-size="11" font-weight="600">CINTURA</text>
-      <text x="168" y="134" font-size="9" opacity="0.7" transform="rotate(90 168 134)" text-anchor="middle">LARGO</text></svg>`,
-    hip: `<svg class="figure" viewBox="0 0 200 180" role="img" aria-label="Contorno de cadera en la parte más ancha">
-      <path d="M66 14 L134 14 Q156 56 150 74 L138 172 L110 172 L100 96 L90 172 L62 172 L50 74 Q44 56 66 14 Z" fill="none" stroke="currentColor" stroke-width="2.5"/>
-      <path d="M48 66 Q100 84 152 66" fill="none" class="fig-accent fig-draw" stroke-width="5" style="--len:120"/>
-      <path d="M48 66 Q100 52 152 66" fill="none" class="fig-accent" stroke-width="2" stroke-dasharray="4 4"/>
-      <text x="100" y="40" text-anchor="middle" font-size="11" font-weight="600">CADERA</text></svg>`,
-    foot: `<svg class="figure" viewBox="0 0 200 180" role="img" aria-label="Largo del pie desde el talón al dedo más largo">
-      <line x1="150" y1="10" x2="150" y2="150" stroke="currentColor" stroke-width="4"/>
-      <text x="160" y="94" font-size="9" opacity="0.7" transform="rotate(90 160 94)" text-anchor="middle">PARED</text>
-      <path d="M62 150 Q40 150 40 120 L44 70 Q46 30 82 24 Q114 20 120 50 Q124 80 112 108 Q104 130 104 144 Q100 156 84 156 Z" fill="none" stroke="currentColor" stroke-width="2.5" transform="rotate(-90 90 90)"/>
-      <line x1="18" y1="158" x2="148" y2="158" class="fig-accent fig-draw" stroke-width="4" style="--len:132"/>
-      <path d="M26 152 L18 158 L26 164 M140 152 L148 158 L140 164" fill="none" class="fig-accent" stroke-width="3"/>
-      <text x="82" y="177" text-anchor="middle" font-size="11" font-weight="600">LARGO DEL PIE</text></svg>`
-  };
-  const TAB_ICONS = {
-    torso: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3 Q12 5 16 3 L22 7 L20 12 L18 11 V21 H6 V11 L4 12 L2 7 Z"/></svg>',
-    bust: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3 Q12 4.5 15 3 L20 6 L18 10 L16 9 Q17 14 16 15 Q18 18 17.5 21 H6.5 Q6 18 8 15 Q7 14 8 9 L6 10 L4 6 Z"/></svg>',
-    waist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3 H18 L19 8 L17 21 H13.5 L12 11 L10.5 21 H7 L5 8 Z"/></svg>',
-    hip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3 H17 Q20 8 19 10 L17.5 21 H13.5 L12 12 L10.5 21 H6.5 L5 10 Q4 8 7 3 Z"/></svg>',
-    foot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16 Q4 11 8 10 Q12 9 15 7 Q20 5 21 9 Q22 13 18 15 Q14 17 9 19 Q4 20 4 16 Z"/></svg>'
+  // Calzado: guía de talles de Nike (coincide con tu referencia US 8,5 = 26,5 cm = BR 40).
+  // La columna US de la guía queda ½–1 talle arriba; AR y CN de la guía son inconsistentes.
+  function shoeRows(euByUs, cmOffset, ukOffset) {
+    const label = (n) => String(n).replace('.', ',');
+    return Object.keys(euByUs).map(Number).sort((a, b) => a - b).map((us) => {
+      const cm = us + cmOffset, eu = euByUs[us];
+      return { eu: label(eu), us: label(us), uk: label(us - ukOffset), br: String(Math.floor(eu - 2)), jp: label(cm), mp: String(cm * 10), foot: label(cm) };
+    });
+  }
+  const SHOES = {
+    m: shoeRows({ 6: 38.5, 6.5: 39, 7: 40, 7.5: 40.5, 8: 41, 8.5: 42, 9: 42.5, 9.5: 43, 10: 44, 10.5: 44.5, 11: 45, 11.5: 45.5, 12: 46, 12.5: 47, 13: 47.5, 14: 48.5 }, 18, 1),
+    w: shoeRows({ 4: 34.5, 4.5: 35, 5: 35.5, 5.5: 36, 6: 36.5, 6.5: 37.5, 7: 38, 7.5: 38.5, 8: 39, 8.5: 40, 9: 40.5, 9.5: 41, 10: 42, 10.5: 42.5, 11: 43, 11.5: 44 }, 17, 2.5)
   };
 
-  /* --------------------------------- Estado -------------------------------- */
-  const state = C.load(C.KEYS.sz, { cat: 'tops-m', mode: 'size', region: {}, lastSize: {}, lastCm: {} });
-  if (!CATS[state.cat]) state.cat = 'tops-m';
-  if (state.mode !== 'cm') state.mode = 'size';
-  ['region', 'lastSize', 'lastCm'].forEach((k) => { if (!state[k] || typeof state[k] !== 'object') state[k] = {}; });
-  const persist = () => C.save(C.KEYS.sz, state);
+  const ACC_DATA = {
+    shoes: (sex) => ({
+      name: sex === 'm' ? 'Calzado hombre' : 'Calzado mujer', mid: sex === 'm' ? 5 : 8, primary: 'foot', tol: 1,
+      systems: { EU: 'eu', US: 'us', UK: 'uk', BR: 'br', 'JP (cm)': 'jp' },
+      cols: [['eu', 'EU'], ['us', 'US'], ['uk', 'UK'], ['br', 'BR ≈'], ['jp', 'JP (cm)'], ['mp', 'Mondopoint / KR (mm)'], ['foot', 'Largo pie (cm)']],
+      rows: SHOES[sex]
+    }),
+    socks: () => ({
+      name: 'Medias y calcetines', mid: 1, primary: 'jp', tol: 1,
+      systems: { Letra: 'size', EU: 'eu' },
+      cols: [['size', 'Letra'], ['usw', 'US mujer (calzado)'], ['usm', 'US hombre (calzado)'], ['uslabel', 'US etiqueta'], ['uk', 'UK'], ['eu', 'EU'], ['jp', 'JP (cm)']],
+      rows: [
+        { size: 'S', usw: '4–6', usm: '—', uslabel: '—', uk: '2–4', eu: '35–37', jp: '22–24' },
+        { size: 'M', usw: '6–10', usm: '6–8,5', uslabel: '9–11 (M)', uk: '5–7', eu: '38–41', jp: '24–26' },
+        { size: 'L', usw: '10–13', usm: '9–12', uslabel: '10–13 (H)', uk: '8–11', eu: '42–46', jp: '26–28' },
+        { size: 'XL', usw: '13+', usm: '12–15', uslabel: '13–15 (H)', uk: '11–14', eu: '46–50', jp: '28–30' }
+      ]
+    }),
+    belt: () => ({
+      name: 'Cinturones (s.Oliver / Celine)', mid: 2, primary: 'waist', tol: 5,
+      systems: { 'Talle (cm)': 'size', Letra: 'letter' },
+      cols: [['size', 'Talle (cm)'], ['letter', 'Letra (Celine, mujer)'], ['waist', 'Pretina (cm)']],
+      rows: [75, 80, 85, 90, 95, 100, 105, 110].map((t) => ({
+        size: String(t), letter: t === 75 ? 'S' : t === 80 ? 'M' : t === 85 ? 'L' : '—',
+        waist: `${String(t - 2.5).replace('.', ',')}–${String(t + 2.5).replace('.', ',')}`
+      }))
+    }),
+    cap: () => {
+      const model = capSub();
+      const fit = model.fit;
+      const T = CAP_SIZES[fit];
+      return { primary: 'cm', tol: 2, name: fit === 'generic' ? 'Gorra genérica · talle por contorno' : `New Era · ${extraObj().label} ${model.label === extraObj().label ? '' : model.label} · ${T.name}`, mid: T.mid, systems: T.systems, cols: T.cols, rows: T.rows, fixNote: T.note };
+    },
+    hat: () => ({
+      name: 'Sombreros y gorras', mid: 2, primary: 'cm', tol: 2,
+      systems: { Letra: 'size', 'Contorno (cm)': 'cm', US: 'us' },
+      cols: [['size', 'Letra (Celine)'], ['cm', 'Contorno (cm)'], ['in', 'Pulgadas'], ['us', 'US ≈'], ['uk', 'UK ≈']],
+      rows: [['XS', 56, '22'], ['S', 57, '22,4'], ['M', 58, '22,8'], ['L', 59, '23,2'], ['XL', 60, '23,6']].map(([size, cm, inch]) => {
+        // Talle US de sombrero = contorno en pulgadas / π, en octavos; UK = US − ⅛
+        const us = Math.round((cm / 2.54 / Math.PI) * 8) / 8;
+        const frac = (v) => { const w = Math.floor(v), e = Math.round((v - w) * 8); const f = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'][e]; return w + f; };
+        return { size, cm: String(cm), in: inch, us: frac(us), uk: frac(us - 0.125) };
+      })
+    }),
+    ring: () => ({
+      name: 'Anillos (ISO 8653)', mid: 4, primary: 'eu', tol: 2,
+      systems: { 'EU/ISO (mm)': 'eu', US: 'us', UK: 'uk', 'JP/KR': 'jp' },
+      cols: [['diam', 'Diámetro (mm)'], ['eu', 'Circunferencia / EU-ISO'], ['us', 'US/CA'], ['uk', 'UK'], ['jp', 'JP/KR (号)']],
+      rows: [
+        ['14', '44', '3', 'F', '4'], ['14,8', '46,5–47', '4', 'H', '7'], ['15,6', '49', '5', 'J½', '9'], ['16,5', '51,9–52', '6', 'L½', '12'],
+        ['17,3', '54,4', '7', 'N½', '14'], ['18,1', '56,9–57', '8', 'P½', '16'], ['18,9', '59,5', '9', 'R½', '18'], ['19,8', '62,1', '10', 'T½', '20'],
+        ['20,6', '64,6', '11', 'V½', '23'], ['21,4', '67,2', '12', 'X½/Y', '25'], ['22,2', '69,7', '13', 'Z+1', '27']
+      ].map(([diam, eu, us, uk, jp]) => ({ diam, eu, us, uk, jp }))
+    })
+  };
 
+  /* New Era (neweracap.com · sizing chart y guías de silueta). Sin medidas
+     publicadas de altura de copa ni largo de visera: se dibujan cualitativas. */
+  const FRAC8 = (v) => { const w = Math.floor(v + 1e-9), e = Math.round((v - w) * 8); return w + ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'][e]; };
+  const CAP_SIZES = {
+    generic: {
+      name: 'Genérica (base New Era)', mid: 5, systems: { US: 'us', 'EU (cm)': 'eu', UK: 'uk', 'Elástica / snap': 'letter' },
+      cols: [['us', 'US / fitted'], ['in', 'Pulgadas'], ['cm', 'Contorno (cm)'], ['eu', 'EU'], ['uk', 'UK'], ['letter', 'Elástica (39THIRTY)'], ['snap', 'Snapback (9FIFTY)']],
+      // Mismos valores que la tabla fitted de New Era (7 = 22" = 55,8 cm); 6¾–6⅞ y 8⅛–8¼ por la misma regla
+      rows: [6.75, 6.875, 7, 7.125, 7.25, 7.375, 7.5, 7.625, 7.75, 7.875, 8, 8.125, 8.25].map((us) => {
+        const inch = 22 + (us - 7) * 3; // escala New Era: 7 = 22", +⅜" por cada ⅛ de talle
+        const cm = Math.floor(inch * 2.54 * 10 + 1e-6) / 10; // New Era trunca: 22" = 55,8
+        const ext = us < 7 || us > 8;
+        const letter = cm < 56.8 ? '—' : cm <= 57.7 ? 'S/M' : cm <= 59.6 ? 'M/L' : cm <= 62.5 ? 'L/XL' : '—';
+        const snap = cm <= 56.8 ? 'S/M' : cm <= 60.6 ? 'M/L' : 'L/XL';
+        return { us: FRAC8(us) + (ext ? '*' : ''), in: FRAC8(inch), cm: String(cm).replace('.', ','), eu: String(Math.round(cm)), uk: FRAC8(us - 0.125), letter, snap };
+      }),
+      note: 'Misma escala fitted de New Era (7 = 22" = 55,8 cm, +⅜" por cada ⅛ de talle); EU = contorno en cm redondeado; UK = US − ⅛. Las columnas elástica y snapback usan los rangos de 39THIRTY y 9FIFTY. Los talles marcados se extienden con la misma regla.'
+    },
+    fitted: {
+      name: 'Fitted (59FIFTY)', mid: 3, systems: { Talle: 'size', 'Contorno (cm)': 'cm' },
+      cols: [['size', 'Talle'], ['in', 'Pulgadas'], ['cm', 'Contorno (cm)']],
+      rows: [['7', '22', '55,8'], ['7⅛', '22⅜', '56,8'], ['7¼', '22¾', '57,7'], ['7⅜', '23⅛', '58,7'], ['7½', '23½', '59,6'],
+        ['7⅝', '23⅞', '60,6'], ['7¾', '24¼', '61,5'], ['7⅞', '24⅝', '62,5'], ['8', '25', '63,5']].map(([size, inch, cm]) => ({ size, in: inch, cm })),
+      note: 'Sin ajuste: el talle tiene que coincidir con tu cabeza. Si quedás entre dos, New Era recomienda el mayor.'
+    },
+    stretch: {
+      name: 'Stretch fit (39THIRTY)', mid: 1, systems: { Talle: 'size' },
+      cols: [['size', 'Talle'], ['in', 'Pulgadas'], ['cm', 'Contorno (cm)']],
+      rows: [{ size: 'S/M', in: '22⅜–22¾', cm: '56,8–57,7' }, { size: 'M/L', in: '23⅛–23½', cm: '58,7–59,6' }, { size: 'L/XL', in: '23⅞–24⅝', cm: '60,6–62,5' }],
+      note: 'Banda elástica: cada talle cubre un rango de contorno.'
+    },
+    snap: {
+      name: 'Snapback con talle (9FIFTY)', mid: 1, systems: { Talle: 'size' },
+      cols: [['size', 'Talle'], ['in', 'Pulgadas'], ['cm', 'Contorno (cm)']],
+      rows: [{ size: 'S/M', in: '21⅝–22⅜', cm: '54,9–56,8' }, { size: 'M/L', in: '22¾–23⅞', cm: '57,7–60,6' }, { size: 'L/XL', in: '24¼–25¾', cm: '61,5–65,4' }],
+      note: 'La mayoría de los 9FIFTY son talle único ajustable; algunos modelos vienen en S/M, M/L y L/XL.'
+    },
+    osfm: {
+      name: 'Talle único (OSFM)', mid: 0, systems: { Talle: 'size' },
+      cols: [['size', 'Talle'], ['in', 'Pulgadas'], ['cm', 'Contorno (cm)']],
+      rows: [{ size: 'OSFM', in: '22–23⅞', cm: '55,8–60,6' }],
+      note: 'One size fits most: regulable con tira, hebilla o snap. 9FORTY M-Crown: 56,8–62,5 cm.'
+    }
+  };
+  // Biblioteca de gorras: SVG dibujados a mano en icons/gorras_svg (familia → subtipo → vistas).
+  // Atributos según las guías de silueta de New Era; bb = caja del dibujo en su viewBox.
+  const CAP_LIB = [{"id":"gen","label":"Genérica","subs":[{"id":"clasica","label":"Clásica","fit":"generic","crown":"low","st":"l","visor":"curved","closure":"strap","aframe":false,"views":[{"src":"./icons/gorras_svg/generica/clasica/01.svg","label":"Frente","kind":"front","w":340.0,"h":166.0,"bb":[84.9,1,259.9,165]},{"src":"./icons/gorras_svg/generica/clasica/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[38.6,8.6,300.4,163.4]},{"src":"./icons/gorras_svg/generica/clasica/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[74.3,8.6,266,149.7]}]}]},{"id":"5950","label":"59FIFTY","subs":[{"id":"5950","label":"59FIFTY","fit":"fitted","crown":"high","st":"s","visor":"flat","closure":"fitted","aframe":false,"views":[{"src":"./icons/gorras_svg/59fifty/59fifty/01.svg","label":"Frente","kind":"front","w":340.0,"h":162.0,"bb":[66.8,1.3,273.3,160.7]},{"src":"./icons/gorras_svg/59fifty/59fifty/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[36.4,8,303.6,156]},{"src":"./icons/gorras_svg/59fifty/59fifty/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[75.3,8,264.7,154]}]},{"id":"lp","label":"Low Profile","fit":"fitted","crown":"low","st":"s","visor":"curved","closure":"fitted","aframe":false,"views":[{"src":"./icons/gorras_svg/59fifty/low_profile/01.svg","label":"Frente","kind":"front","w":340.0,"h":164.0,"bb":[69.7,11.2,270.5,154.8]},{"src":"./icons/gorras_svg/59fifty/low_profile/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[36.8,8,303.2,150]},{"src":"./icons/gorras_svg/59fifty/low_profile/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[75.3,8,264.7,154]}]},{"id":"rc","label":"Retro Crown","fit":"fitted","crown":"high","st":"s","visor":"flat","closure":"fitted","aframe":false,"views":[{"src":"./icons/gorras_svg/59fifty/retro_crown/01.svg","label":"Frente","kind":"front","w":340.0,"h":164.0,"bb":[69.7,11.2,270.5,154.8]},{"src":"./icons/gorras_svg/59fifty/retro_crown/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[36.8,8,303.2,150]},{"src":"./icons/gorras_svg/59fifty/retro_crown/03.svg","label":"3/4 (otro ángulo)","kind":"iso","w":340.0,"h":164.0,"bb":[36.4,8,303.6,156]},{"src":"./icons/gorras_svg/59fifty/retro_crown/04.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[75.3,8,264.7,154]}]},{"id":"rcaf","label":"Retro Crown A-Frame","fit":"fitted","crown":"high","st":"l","visor":"flat","closure":"fitted","aframe":true,"views":[{"src":"./icons/gorras_svg/59fifty/retro_crown_a_frame/01.svg","label":"Frente","kind":"front","w":340.0,"h":162.0,"bb":[68.5,1,271.5,160.1]},{"src":"./icons/gorras_svg/59fifty/retro_crown_a_frame/02.svg","label":"3/4","kind":"iso","w":340.0,"h":158.0,"bb":[36.4,8,303.6,149.2]},{"src":"./icons/gorras_svg/59fifty/retro_crown_a_frame/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[75.3,8,264.7,154]}]}]},{"id":"950","label":"9FIFTY","subs":[{"id":"950","label":"9FIFTY","fit":"snap","crown":"high","st":"s","visor":"flat","closure":"snap","aframe":false,"views":[{"src":"./icons/gorras_svg/9fifty/9fifty/01.svg","label":"Frente","kind":"front","w":340.0,"h":166.0,"bb":[63.5,1,276.1,165]},{"src":"./icons/gorras_svg/9fifty/9fifty/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[34.4,8,305.6,156]},{"src":"./icons/gorras_svg/9fifty/9fifty/03.svg","label":"3/4 (otro ángulo)","kind":"iso","w":340.0,"h":160.0,"bb":[35.2,8,304.8,148]},{"src":"./icons/gorras_svg/9fifty/9fifty/04.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[74.5,8,265.5,155.9]}]},{"id":"af","label":"A-Frame","fit":"snap","crown":"high","st":"s","visor":"flat","closure":"snap","aframe":true,"views":[{"src":"./icons/gorras_svg/9fifty/a_frame/01.svg","label":"Frente","kind":"front","w":340.0,"h":165.0,"bb":[70,1,270.8,162.1]},{"src":"./icons/gorras_svg/9fifty/a_frame/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[34.4,8,305.6,156]},{"src":"./icons/gorras_svg/9fifty/a_frame/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[74.5,8,265.5,155.9]}]},{"id":"of","label":"Original Fit","fit":"snap","crown":"high","st":"u","visor":"curved","closure":"snap","aframe":false,"views":[{"src":"./icons/gorras_svg/9fifty/original_fit/01.svg","label":"Frente","kind":"front","w":340.0,"h":161.0,"bb":[70.5,1,271.3,159.1]},{"src":"./icons/gorras_svg/9fifty/original_fit/02.svg","label":"3/4","kind":"iso","w":340.0,"h":160.0,"bb":[33.9,8,306.1,154]},{"src":"./icons/gorras_svg/9fifty/original_fit/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[74.5,8,265.5,155.9]}]},{"id":"rc","label":"Retro Crown","fit":"snap","crown":"high","st":"l","visor":"flat","closure":"snap","aframe":false,"views":[{"src":"./icons/gorras_svg/9fifty/retro_crown/01.svg","label":"Frente","kind":"front","w":340.0,"h":166.0,"bb":[63.5,1,276.1,165]},{"src":"./icons/gorras_svg/9fifty/retro_crown/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[34.4,8,305.6,156]},{"src":"./icons/gorras_svg/9fifty/retro_crown/03.svg","label":"3/4 (otro ángulo)","kind":"iso","w":340.0,"h":160.0,"bb":[35.2,8,304.8,148]},{"src":"./icons/gorras_svg/9fifty/retro_crown/04.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[74.5,8,265.5,155.9]}]}]},{"id":"940","label":"9FORTY","subs":[{"id":"orig","label":"Original","fit":"osfm","crown":"low","st":"s","visor":"curved","closure":"strap","aframe":false,"views":[{"src":"./icons/gorras_svg/9forty/original/01.svg","label":"Frente","kind":"front","w":340.0,"h":166.0,"bb":[84.9,1,259.9,165]},{"src":"./icons/gorras_svg/9forty/original/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[38.6,8.6,300.4,163.4]},{"src":"./icons/gorras_svg/9forty/original/03.svg","label":"3/4 (otro ángulo)","kind":"iso","w":340.0,"h":164.0,"bb":[38.6,8.6,300.4,163.4]},{"src":"./icons/gorras_svg/9forty/original/04.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[74.3,8.6,266,149.7]}]},{"id":"snap","label":"Snapback","fit":"osfm","crown":"low","st":"s","visor":"curved","closure":"snap","aframe":false,"views":[{"src":"./icons/gorras_svg/9forty/snapback/01.svg","label":"Frente","kind":"front","w":340.0,"h":166.0,"bb":[84.9,1,259.9,165]},{"src":"./icons/gorras_svg/9forty/snapback/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[38.6,8.6,300.4,163.4]},{"src":"./icons/gorras_svg/9forty/snapback/03.svg","label":"3/4 (otro ángulo)","kind":"iso","w":340.0,"h":164.0,"bb":[38.6,8.6,300.4,163.4]},{"src":"./icons/gorras_svg/9forty/snapback/04.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[74.3,8.6,266,149]}]},{"id":"uns","label":"Unstructured","fit":"osfm","crown":"low","st":"u","visor":"curved","closure":"strap","aframe":false,"views":[{"src":"./icons/gorras_svg/9forty/unstructured/01.svg","label":"Frente","kind":"front","w":340.0,"h":166.0,"bb":[84.9,1,259.9,165]},{"src":"./icons/gorras_svg/9forty/unstructured/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[38.6,8.6,300.4,163.4]},{"src":"./icons/gorras_svg/9forty/unstructured/03.svg","label":"3/4 (otro ángulo)","kind":"iso","w":340.0,"h":164.0,"bb":[38.6,8.6,300.4,163.4]},{"src":"./icons/gorras_svg/9forty/unstructured/04.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[74.3,8.6,266,149.7]}]},{"id":"af","label":"A-Frame","fit":"osfm","crown":"high","st":"s","visor":"curved","closure":"snap","aframe":true,"views":[{"src":"./icons/gorras_svg/9forty/a_frame/01.svg","label":"Frente","kind":"front","w":340.0,"h":168.0,"bb":[84.9,1,259.9,167]},{"src":"./icons/gorras_svg/9forty/a_frame/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[38.6,8.6,300.4,163.4]},{"src":"./icons/gorras_svg/9forty/a_frame/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[74.3,8.6,266,149]}]},{"id":"kf","label":"K-Frame","fit":"osfm","crown":"high","st":"s","visor":"curved","closure":"snap","aframe":true,"views":[{"src":"./icons/gorras_svg/9forty/k_frame/01.svg","label":"Frente","kind":"front","w":340.0,"h":168.0,"bb":[84.9,1,259.9,167]},{"src":"./icons/gorras_svg/9forty/k_frame/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[38.6,8.6,300.4,163.4]},{"src":"./icons/gorras_svg/9forty/k_frame/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[74.3,8.6,266,149]}]}]},{"id":"3930","label":"39THIRTY","subs":[{"id":"3930","label":"39THIRTY","fit":"stretch","crown":"mid","st":"s","visor":"curved","closure":"stretch","aframe":false,"views":[{"src":"./icons/gorras_svg/39thirty/39thirty/01.svg","label":"Frente","kind":"front","w":340.0,"h":164.0,"bb":[85.5,4,253.7,161.8]},{"src":"./icons/gorras_svg/39thirty/39thirty/02.svg","label":"3/4","kind":"iso","w":340.0,"h":165.0,"bb":[40.5,8,299.5,164]},{"src":"./icons/gorras_svg/39thirty/39thirty/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[80.6,8,259.4,139]}]}]},{"id":"920","label":"9TWENTY","subs":[{"id":"920","label":"9TWENTY","fit":"osfm","crown":"low","st":"u","visor":"curved","closure":"strap","aframe":false,"views":[{"src":"./icons/gorras_svg/9twenty/9twenty/01.svg","label":"Frente","kind":"front","w":340.0,"h":164.0,"bb":[83.5,5,256.7,161]},{"src":"./icons/gorras_svg/9twenty/9twenty/02.svg","label":"3/4","kind":"iso","w":340.0,"h":165.0,"bb":[38.5,8,301.5,164]},{"src":"./icons/gorras_svg/9twenty/9twenty/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[79.5,8,260.5,146]}]},{"id":"cc","label":"Casual Classic","fit":"osfm","crown":"low","st":"u","visor":"curved","closure":"strap","aframe":false,"views":[{"src":"./icons/gorras_svg/9twenty/casual_classic/01.svg","label":"Frente","kind":"front","w":340.0,"h":164.0,"bb":[83.5,5,256.7,161]},{"src":"./icons/gorras_svg/9twenty/casual_classic/02.svg","label":"3/4","kind":"iso","w":340.0,"h":165.0,"bb":[38.5,8,301.5,164]},{"src":"./icons/gorras_svg/9twenty/casual_classic/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[79.5,8,260.5,146]}]}]},{"id":"1920","label":"19TWENTY","subs":[{"id":"1920","label":"19TWENTY","fit":"osfm","crown":"low","st":"u","visor":"curved","closure":"strap","aframe":false,"views":[{"src":"./icons/gorras_svg/19twenty/19twenty/01.svg","label":"Frente","kind":"front","w":340.0,"h":164.0,"bb":[74.7,11.9,265.3,156]},{"src":"./icons/gorras_svg/19twenty/19twenty/02.svg","label":"3/4","kind":"iso","w":340.0,"h":164.0,"bb":[33.4,21.1,306.6,155.1]},{"src":"./icons/gorras_svg/19twenty/19twenty/03.svg","label":"Espalda","kind":"back","w":340.0,"h":164.0,"bb":[81.7,22,258.3,156]}]}]}];
+  const CROWN_TXT = { high: 'Alta', mid: 'Media', low: 'Baja' };
+  const ST_TXT = { s: 'estructurada', l: 'semiestructurada', u: 'desestructurada' };
+  const CLOSURE_TXT = { fitted: 'Cerrada (fitted)', snap: 'Snapback', stretch: 'Elástica', strap: 'Tira + hebilla' };
+
+  function capSub() {
+    const fam = extraObj();
+    const id = (state.capSub || {})[fam.id];
+    return fam.subs.find((x) => x.id === id) || fam.subs[0];
+  }
+  function capViewIdx() {
+    const v = capSub().views;
+    const i = state.capView;
+    if (Number.isInteger(i) && v[i]) return i;
+    const iso = v.findIndex((x) => x.kind === 'iso');
+    return iso >= 0 ? iso : 0;
+  }
+
+  // Cotas por tipo de vista, ubicadas a partir de la caja del dibujo
+  function capDims(view) {
+    const [x1, y1, x2, y2] = view.bb;
+    const W = x2 - x1, H = y2 - y1, cx = (x1 + x2) / 2;
+    const out = [];
+    if (view.kind === 'back') {
+      out.push({ k: 'A', name: 'Contorno de cabeza', type: 'curveOut', d: [x1 + W * 0.06, y2 - 4, x2 - W * 0.06, y2 - 4, 16] });
+      out.push({ k: 'D', name: 'Cierre', type: 'label', x: cx, y: y2 - 16, tx: x2 + 34, ty: y1 + H * 0.35 });
+      return out;
+    }
+    const base = view.kind === 'front' ? y1 + H * 0.7 : y1 + H * 0.82;
+    const cx1 = view.kind === 'front' ? x1 + W * 0.1 : x1 + W * 0.34;
+    const cx2 = view.kind === 'front' ? x2 - W * 0.1 : x2 - W * 0.05;
+    out.push({ k: 'A', name: 'Contorno de cabeza', type: 'curveOut', d: [cx1, base, cx2, base, y2 - base + 14] });
+    out.push({ k: 'B', name: 'Copa', type: 'v', x: x2 + 20, y1: y1, y2: base, fromX: view.kind === 'front' ? cx : x1 + W * 0.66, fromX2: cx2 });
+    const vx = view.kind === 'front' ? cx - W * 0.3 : x1 + W * 0.12;
+    out.push({ k: 'C', name: 'Visera', type: 'label', x: vx, y: y2 - 8, tx: x1 - 6, ty: y2 + 34 });
+    return out;
+  }
+
+  const WIDTHS = [
+    { id: 'B', label: 'B', sub: 'M: estándar · H: angosto' },
+    { id: 'D', label: 'C / D', sub: 'M: ancho · H: estándar' },
+    { id: 'E', label: 'E', sub: 'M: extra ancho · H: ancho' },
+    { id: 'EE', label: 'EE / 2E', sub: 'M: XW · H: extra ancho' },
+    { id: '4E', label: '4E–6E', sub: 'H: ultra ancho' }
+  ];
+
+  /* ==========================================================================
+     Planos técnicos (vista frontal, 300 × 420). Media silueta derecha que se
+     refleja sobre x = 150 → simetría exacta. "c" = detalles centrales.
+     p = puntos de medida (lado derecho; el izquierdo es 300 − x).
+     ========================================================================== */
+  const FLATS = {
+    tee: {
+      half: 'M150 52 Q168 50 180 34 L236 52 L280 116 L252 134 L232 106 L232 322 L150 322',
+      det: '<path class="detail" d="M150 60 Q174 58 186 38"/><path class="seam" d="M246 126 L272 111 M150 314 H232 M232 106 L236 52"/>',
+      c: '<path class="detail" d="M150 60 V96"/><circle class="btn-dot" cx="150" cy="72" r="2.4"/><circle class="btn-dot" cx="150" cy="86" r="2.4"/>',
+      p: { hps: [180, 34], sh: [236, 52], arm: [232, 116], sl: [266, 125], hem: 322, waist: [232, 200], hip: [232, 286] }
+    },
+    sweater: {
+      half: 'M150 52 Q168 50 180 34 L236 52 L282 294 L256 300 L232 116 L232 304 L235 322 L150 322',
+      det: '<path class="detail" d="M150 60 Q174 58 186 38"/><path class="seam" d="M276 272 L252 278 M150 304 H232 M232 116 L236 52"/>' +
+        [160, 175, 190, 205, 220].map((x) => `<path class="seam" d="M${x} 306 V320"/>`).join(''),
+      c: '',
+      p: { hps: [180, 34], sh: [236, 52], arm: [232, 124], sl: [269, 297], hem: 322, waist: [232, 200], hip: [232, 286] }
+    },
+    shirt: {
+      half: 'M150 50 L168 40 L184 30 L238 50 L282 300 L256 306 L232 124 L232 304 Q214 332 150 334',
+      det: '<path class="detail" d="M150 54 L160 66 L178 40 L184 30"/><path class="seam" d="M278 280 L253 286 M232 124 L238 50 M190 32 Q214 44 236 52"/>',
+      c: '<path class="detail" d="M144 56 V334 M156 56 V334"/>' + [78, 126, 174, 222, 270, 314].map((y) => `<circle class="btn-dot" cx="150" cy="${y}" r="2.8"/>`).join(''),
+      p: { hps: [184, 30], sh: [238, 50], arm: [232, 132], sl: [269, 303], hem: 334, nape: [150, 26], neck: [168, 40], waist: [232, 208], hip: [232, 290] }
+    },
+    blazer: {
+      half: 'M150 40 Q168 40 180 32 L240 50 L282 306 L254 312 L234 136 L236 340 L150 340',
+      det: '<path class="detail" d="M150 240 L174 146 L162 128 L176 36 M162 128 L182 122"/><path class="seam" d="M184 276 H222 M234 136 L240 50 M276 288 L256 292"/>',
+      c: '<circle class="btn-dot" cx="150" cy="258" r="3.4"/><circle class="btn-dot" cx="150" cy="298" r="3.4"/>',
+      p: { hps: [180, 32], sh: [240, 50], arm: [234, 144], sl: [268, 309], hem: 340, waist: [235, 214], hip: [236, 290] }
+    },
+    coat: {
+      half: 'M150 40 Q168 40 180 32 L242 50 L284 316 L256 322 L236 136 L246 404 L150 404',
+      det: '<path class="detail" d="M150 206 L180 134 L166 114 L176 36 M166 114 L188 106"/><path class="seam" d="M190 296 L230 292 M236 136 L242 50 M278 298 L258 302 M150 392 H246"/>',
+      c: [226, 276, 326].map((y) => `<circle class="btn-dot" cx="150" cy="${y}" r="3.4"/>`).join(''),
+      p: { hps: [180, 32], sh: [242, 50], arm: [236, 144], sl: [270, 319], hem: 404, hemX: 246, waist: [238, 214], hip: [240, 290] }
+    },
+    dress: {
+      half: 'M150 50 Q166 48 176 34 L212 40 Q206 76 216 98 Q222 126 214 150 Q206 168 210 182 L254 398 L150 398',
+      det: '<path class="detail" d="M150 58 Q170 56 180 38"/><path class="seam" d="M150 182 H210 M186 126 L190 182 L184 236 M150 388 H252"/>',
+      c: '',
+      p: { hps: [176, 34], sh: [212, 40], arm: [218, 112], hem: 398, hemX: 254, waist: [209, 182], hip: [222, 240] }
+    },
+    pants: {
+      half: 'M150 24 L226 24 L244 400 L170 400 L152 150',
+      det: '<path class="detail" d="M150 42 H227"/><path class="seam" d="M196 42 Q200 82 229 92 M202 24 V42 M172 390 H243"/>',
+      c: '<path class="seam" d="M150 130 Q162 130 162 116 V42"/><path class="detail" d="M150 42 V150"/><path class="seam" d="M98 24 V42 M150 24 V42"/>',
+      p: { waist: [226, 24], hip: [229, 100], crotch: [152, 150], thighY: 172, thighOut: [232, 172], thighIn: [154, 172], hemIn: [170, 400], hemOut: [244, 400] }
+    },
+    shorts: {
+      half: 'M150 24 L226 24 L238 210 L166 210 L152 150',
+      det: '<path class="detail" d="M150 42 H227"/><path class="seam" d="M196 42 Q200 82 229 92 M202 24 V42 M167 200 H237"/>',
+      c: '<path class="seam" d="M150 130 Q162 130 162 116 V42"/><path class="detail" d="M150 42 V150"/><path class="seam" d="M98 24 V42"/>',
+      p: { waist: [226, 24], hip: [230, 100], crotch: [152, 150], thighY: 172, thighOut: [234, 172], thighIn: [156, 172], hemIn: [166, 210], hemOut: [238, 210] }
+    },
+    skirt: {
+      half: 'M150 24 L216 24 L246 300 L150 300',
+      det: '<path class="detail" d="M150 40 H218"/><path class="seam" d="M150 290 H245 M190 40 L196 92"/>',
+      c: '',
+      p: { waist: [216, 24], hip: [223, 96], hem: 300, hemX: 246 }
+    }
+  };
+
+  // Esquemas de accesorios (no simétricos): contorno + puntos para cotas
+  const ACC_FLATS = {
+    shoes: {
+      svg: '<path class="flat-fill" d="M150 30 C194 30 212 96 208 164 C206 226 198 300 192 342 C186 384 114 384 108 342 C102 300 94 226 92 164 C88 96 106 30 150 30 Z"/><path class="flat-line" d="M150 30 C194 30 212 96 208 164 C206 226 198 300 192 342 C186 384 114 384 108 342 C102 300 94 226 92 164 C88 96 106 30 150 30 Z"/>' +
+        '<path class="seam" d="M100 140 Q150 120 202 140 M118 330 Q150 316 182 330"/><path class="detail" d="M60 381 H240" stroke-width="3"/><text x="150" y="400" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.6" font-family="JetBrains Mono">PARED (TALÓN)</text>',
+      dims: (m) => [{ k: 'A', name: 'Largo del pie', type: 'v', x: 248, y1: 30, y2: 381, fromX: 150 }, { k: 'B', name: 'Ancho (horma)', type: 'h', y: 150, x1: 92, x2: 208, off: 0 }]
+    },
+    socks: {
+      svg: '<path class="flat-fill" d="M110 30 H176 V230 Q176 266 214 284 L268 300 Q302 310 298 338 Q294 364 262 364 L132 364 Q98 364 104 324 L110 250 Z"/><path class="flat-line" d="M110 30 H176 V230 Q176 266 214 284 L268 300 Q302 310 298 338 Q294 364 262 364 L132 364 Q98 364 104 324 L110 250 Z"/>' +
+        '<path class="seam" d="M110 54 H176 M110 66 H176 M246 296 Q262 330 252 364 M126 280 Q150 300 132 364"/>',
+      dims: () => [{ k: 'A', name: 'Largo del pie', type: 'h', y: 364, x1: 104, x2: 298, off: 30 }]
+    },
+    belt: {
+      svg: '<rect class="flat-fill" x="30" y="190" width="270" height="34"/><path class="flat-line" d="M58 190 H300 V224 H58"/><rect class="flat-line" x="20" y="180" width="40" height="54"/>' +
+        '<path class="detail" d="M28 207 H62"/><path class="seam" d="M62 196 H296 M62 218 H296"/>' + [228, 244, 260, 276, 292].map((x) => `<circle class="btn-dot" cx="${x - 10}" cy="207" r="3"/>`).join(''),
+      dims: () => [{ k: 'A', name: 'Talle (hebilla → agujero central)', type: 'h', y: 234, x1: 28, x2: 250, off: 40 }]
+    },
+    cap: {
+      svg: () => { const v = capSub().views[capViewIdx()]; return `<image class="cap-img" href="${v.src}" x="0" y="0" width="${v.w}" height="${v.h}"/>`; },
+      dims: () => capDims(capSub().views[capViewIdx()])
+    },
+    hat: {
+      svg: '<ellipse class="flat-fill" cx="150" cy="250" rx="140" ry="36"/><ellipse class="flat-line" cx="150" cy="250" rx="140" ry="36"/><path class="flat-fill" d="M70 246 Q66 120 150 112 Q234 120 230 246 Z"/><path class="flat-line" d="M70 246 Q66 120 150 112 Q234 120 230 246"/><path class="detail" d="M72 222 Q150 238 228 222 M70 246 Q150 262 230 246"/>',
+      dims: () => [{ k: 'A', name: 'Contorno de cabeza', type: 'curveOut', d: [72, 246, 228, 246, 52] }]
+    },
+    ring: {
+      svg: '<circle class="flat-fill" cx="150" cy="200" r="110"/><circle class="flat-line" cx="150" cy="200" r="110"/><circle cx="150" cy="200" r="84" fill="var(--bg-60)" stroke="var(--ink)" stroke-width="1.8"/><circle class="seam" cx="150" cy="200" r="97"/>',
+      dims: () => [{ k: 'A', name: 'Diámetro interno', type: 'h', y: 200, x1: 66, x2: 234, off: 0 }, { k: 'B', name: 'Circunferencia interna', type: 'arc', cx: 150, cy: 200, r: 128, a1: 205, a2: 335 }]
+    }
+  };
+
+  /* ==========================================================================
+     Catálogo: mismo plano para ambos sexos; cambian datos y cotas visibles.
+     ========================================================================== */
+  const idxRel = (ds, row) => ds.rows.indexOf(row) - ds.mid;
+
+  // Cotas genéricas de prendas superiores
+  function topDims(f, keys) {
+    const p = f.p, out = [];
+    const add = (k, name, geo) => out.push({ k, name, ...geo });
+    const L = String.fromCharCode;
+    let n = 0;
+    const next = () => L(65 + n++);
+    if (keys.shoulder) add(next(), 'Hombro', { key: 'shoulder', type: 'h', y: p.sh[1], x1: 300 - p.sh[0], x2: p.sh[0], off: Math.min(-24, p.hps[1] - 18 - p.sh[1]) });
+    if (keys.chest) add(next(), keys.chestName || 'Pecho', { key: 'chest', type: 'h', y: p.arm[1], x1: 300 - p.arm[0], x2: p.arm[0], off: 0 });
+    if (keys.waist) add(next(), 'Cintura', { key: 'waist', type: 'h', y: p.waist[1], x1: 300 - p.waist[0], x2: p.waist[0], off: 0 });
+    if (keys.hip) add(next(), 'Cadera', { key: 'hip', type: 'h', y: p.hip[1], x1: 300 - p.hip[0], x2: p.hip[0], off: 0 });
+    if (keys.length) add(next(), 'Largo', { key: 'length', type: 'v', x: -4, y1: p.hps[1], y2: p.hem, fromX: 300 - p.hps[0], fromX2: 300 - (p.hemX || p.arm[0]) });
+    if (keys.sleeve && p.sl) {
+      if (keys.sleeveCB && p.nape) add(next(), 'Manga', { key: 'sleeve', type: 'poly', pts: [p.nape, p.sh, p.sl] });
+      else add(next(), 'Manga', { key: 'sleeve', type: 'out', x1: p.sh[0], y1: p.sh[1], x2: p.sl[0], y2: p.sl[1], off: -20, tagOut: true });
+    }
+    if (keys.neck && p.neck) add(next(), 'Cuello', { key: 'neck', type: 'curve', d: [300 - p.neck[0], p.neck[1], 150, p.neck[1] + 18, p.neck[0], p.neck[1]] });
+    return out;
+  }
+  function bottomDims(f, keys) {
+    const p = f.p, out = [];
+    let n = 0;
+    const next = () => String.fromCharCode(65 + n++);
+    if (keys.waist) out.push({ k: next(), name: 'Cintura', key: 'waist', type: 'h', y: p.waist[1], x1: 300 - p.waist[0], x2: p.waist[0], off: -18 });
+    if (keys.hip) out.push({ k: next(), name: 'Cadera', key: 'hip', type: 'h', y: p.hip[1], x1: 300 - p.hip[0], x2: p.hip[0], off: 0 });
+    if (keys.thigh && p.thighY) out.push({ k: next(), name: 'Muslo', key: 'thigh', type: 'h', y: p.thighY, x1: p.thighIn[0], x2: p.thighOut[0], off: 0 });
+    if (keys.inseam && p.crotch) out.push({ k: next(), name: 'Entrepierna', key: 'inseam', type: 'out', x1: p.crotch[0], y1: p.crotch[1], x2: p.hemIn[0], y2: p.hemIn[1], off: 14 });
+    if (keys.length) out.push({ k: next(), name: 'Largo', key: 'length', type: 'v', x: 22, y1: p.waist[1], y2: p.hemOut ? p.hemOut[1] : p.hem, fromX: 300 - p.waist[0], fromX2: 300 - (p.hemOut ? p.hemOut[0] : p.hemX || p.waist[0]) });
+    return out;
+  }
+
+  const shoulderEst = (sex, body, ease, pad = 0) => r05((sex === 'm' ? body * 0.46 + ease * 0.15 : body * 0.42 + ease * 0.12) + pad);
+  // Largo de brazo corporal mujer (guía: s.Oliver 61 cm en EU 32 → 65 cm en EU 48)
+  const wArm = (row) => { const de = num(row.de); return isFinite(de) ? r05(61 + (de - 32) * 0.25) : NaN; };
+
+  const GARMENTS = {
+    tee: {
+      label: 'Remera / chomba', flat: 'tee', sexes: ['m', 'w'], ease: 'classic',
+      data: { m: 'mTops', w: 'wTops' },
+      dims: (sex) => topDims(FLATS.tee, { shoulder: 1, chest: 1, chestName: sex === 'm' ? 'Pecho' : 'Busto', waist: sex === 'w', length: 1, sleeve: 1 }),
+      compute(sex, row, ease, ex, line, ds) {
+        const i = idxRel(ds, row);
+        if (sex === 'm') {
+          const chest = num(row.chest), flat = num(row.flatW), len = num(row.flatL);
+          return {
+            shoulder: { val: shoulderEst('m', chest, ease), est: true, sub: 'costura a costura' },
+            chest: isFinite(flat) && ease === 7.5 ? { val: flat * 2, sub: `remera US: plano ${row.flatW} × 2` } : { val: chest + ease, sub: `cuerpo ${clean(row.chest)} + holgura` },
+            length: isFinite(len) ? { val: len, sub: 'desde hombro alto (HPS)' } : { val: r05(71.1 + i * 2.6), est: true, sub: 'extrapolado' },
+            sleeve: { val: r05(21 + i * 0.8), est: true, sub: 'manga corta, desde hombro' }
+          };
+        }
+        const bust = num(row.bust);
+        return {
+          shoulder: { val: shoulderEst('w', bust, ease), est: true, sub: 'costura a costura' },
+          chest: { val: bust + ease, sub: `cuerpo ${clean(row.bust)} + holgura` },
+          waist: { val: num(row.waist) + ease, sub: `cuerpo ${clean(row.waist)} + holgura` },
+          length: { val: r05(62 + i + line.len), est: true, sub: 'desde HPS' },
+          sleeve: { val: r05(17 + i * 0.5), est: true, sub: 'manga corta' }
+        };
+      }
+    },
+    sweater: {
+      label: 'Sweater / buzo / campera', flat: 'sweater', sexes: ['m', 'w'], ease: 'loose',
+      data: { m: 'mTops', w: 'wTops' },
+      dims: (sex) => topDims(FLATS.sweater, { shoulder: 1, chest: 1, chestName: sex === 'm' ? 'Pecho' : 'Busto', length: 1, sleeve: 1 }),
+      compute(sex, row, ease, ex, line, ds) {
+        const i = idxRel(ds, row);
+        const body = num(sex === 'm' ? row.chest : row.bust);
+        return {
+          shoulder: { val: shoulderEst(sex, body, ease), est: true, sub: 'costura a costura' },
+          chest: { val: body + ease, sub: `cuerpo ${clean(sex === 'm' ? row.chest : row.bust)} + holgura` },
+          length: { val: r05(sex === 'm' ? 70 + i * 1.5 : 60 + i + line.len), est: true, sub: 'desde HPS, con puño' },
+          sleeve: sex === 'w' ? { val: wArm(row) + line.len, sub: 'largo de brazo (s.Oliver)' } : { val: r05(63 + i), est: true, sub: 'desde hombro' }
+        };
+      }
+    },
+    shirt: {
+      label: 'Camisa / blusa', flat: 'shirt', sexes: ['m', 'w'], ease: 'classic',
+      data: { m: 'mShirt', w: 'wTops' },
+      dims: (sex) => topDims(FLATS.shirt, { shoulder: 1, chest: 1, chestName: sex === 'm' ? 'Pecho' : 'Busto', waist: sex === 'w', length: 1, sleeve: 1, sleeveCB: sex === 'm', neck: sex === 'm' }),
+      compute(sex, row, ease, ex, line, ds) {
+        const i = idxRel(ds, row);
+        if (sex === 'm') {
+          const chest = num(row.chest);
+          return {
+            shoulder: { val: shoulderEst('m', chest, ease), est: true, sub: 'costura a costura' },
+            chest: { val: chest + ease, sub: `cuerpo ${row.chest} + holgura` },
+            length: { val: r05(76 + i * 1.5), est: true, sub: 'espalda, desde HPS' },
+            sleeve: { val: num(row.sleeve), sub: 'centro de nuca → muñeca' },
+            neck: { val: num(row.eu), sub: `${row.us}" US/UK` }
+          };
+        }
+        const bust = num(row.bust);
+        return {
+          shoulder: { val: shoulderEst('w', bust, ease), est: true, sub: 'costura a costura' },
+          chest: { val: bust + ease, sub: `cuerpo ${clean(row.bust)} + holgura` },
+          waist: { val: num(row.waist) + ease, sub: `cuerpo ${clean(row.waist)} + holgura` },
+          length: { val: r05(64 + i + line.len), est: true, sub: 'desde HPS' },
+          sleeve: { val: wArm(row) + line.len, sub: 'largo de brazo (s.Oliver)' }
+        };
+      }
+    },
+    blazer: {
+      label: 'Saco / blazer', flat: 'blazer', sexes: ['m', 'w'], ease: 'classic',
+      data: { m: 'mSuit', w: 'wTops' },
+      extra: (sex) => sex === 'm' ? { label: 'Largo de saco (estatura)', def: 'R', options: [
+        { id: 'S', label: 'S · Short', sub: '170–175 cm', v: 72 }, { id: 'R', label: 'R · Regular', sub: '175–183 cm', v: 76 }, { id: 'L', label: 'L · Long', sub: '183–191 cm', v: 80 }] } : null,
+      dims: (sex) => topDims(FLATS.blazer, { shoulder: 1, chest: 1, chestName: sex === 'm' ? 'Pecho' : 'Busto', waist: 1, hip: sex === 'w', length: 1, sleeve: 1 }),
+      compute(sex, row, ease, ex, line, ds) {
+        const i = idxRel(ds, row);
+        if (sex === 'm') {
+          const chest = num(row.chest);
+          return {
+            shoulder: { val: shoulderEst('m', chest, ease, 1.5), est: true, sub: 'con hombrera' },
+            chest: { val: chest + ease, sub: `cuerpo ${row.chest} + holgura` },
+            waist: { val: num(row.waist) + ease, sub: `drop −6": ${row.waist} + holgura` },
+            length: { val: ex.v, est: true, sub: `largo ${ex.id}, espalda` },
+            sleeve: { val: r05(62 + i * 0.6), est: true, sub: 'desde hombro' }
+          };
+        }
+        const bust = num(row.bust);
+        return {
+          shoulder: { val: shoulderEst('w', bust, ease, 1), est: true, sub: 'con hombrera' },
+          chest: { val: bust + ease, sub: `cuerpo ${clean(row.bust)} + holgura` },
+          waist: { val: num(row.waist) + ease, sub: `cuerpo ${clean(row.waist)} + holgura` },
+          hip: { val: num(row.hip) + ease * 0.6, sub: `cuerpo ${clean(row.hip)}` },
+          length: { val: r05(64 + i + line.len), est: true, sub: 'espalda' },
+          sleeve: { val: wArm(row) + line.len, sub: 'largo de brazo (s.Oliver)' }
+        };
+      }
+    },
+    coat: {
+      label: 'Abrigo', flat: 'coat', sexes: ['m', 'w'], ease: 'loose',
+      data: { m: 'mSuit', w: 'wTops' },
+      dims: (sex) => topDims(FLATS.coat, { shoulder: 1, chest: 1, chestName: sex === 'm' ? 'Pecho' : 'Busto', hip: sex === 'w', length: 1, sleeve: 1 }),
+      compute(sex, row, ease, ex, line, ds) {
+        const i = idxRel(ds, row);
+        const body = num(sex === 'm' ? row.chest : row.bust);
+        const res = {
+          shoulder: { val: shoulderEst(sex, body, ease, 1.5), est: true, sub: 'con hombrera' },
+          chest: { val: body + ease, sub: `cuerpo ${clean(sex === 'm' ? row.chest : row.bust)} + holgura` },
+          length: { val: r05((sex === 'm' ? 100 : 95) + i + line.len), est: true, sub: 'abrigo a la rodilla' },
+          sleeve: sex === 'w' ? { val: wArm(row) + 1 + line.len, sub: 'brazo (s.Oliver) + 1' } : { val: r05(64 + i * 0.6), est: true, sub: 'desde hombro' }
+        };
+        if (sex === 'w') res.hip = { val: num(row.hip) + ease * 0.6, sub: `cuerpo ${clean(row.hip)}` };
+        return res;
+      }
+    },
+    dress: {
+      label: 'Vestido', flat: 'dress', sexes: ['w'], ease: 'zero',
+      data: { w: 'wTops' },
+      dims: () => topDims(FLATS.dress, { shoulder: 1, chest: 1, chestName: 'Busto', waist: 1, hip: 1, length: 1 }),
+      compute(sex, row, ease, ex, line, ds) {
+        const i = idxRel(ds, row);
+        const bust = num(row.bust);
+        return {
+          shoulder: { val: r05(bust * 0.36), est: true, sub: 'sin manga, entre sisas' },
+          chest: { val: bust + ease, sub: `cuerpo ${clean(row.bust)} + holgura` },
+          waist: { val: num(row.waist) + ease, sub: `cuerpo ${clean(row.waist)} + holgura` },
+          hip: { val: num(row.hip) + ease, sub: `cuerpo ${clean(row.hip)} + holgura` },
+          length: { val: r05(95 + i + line.len), est: true, sub: 'a la rodilla, desde HPS' }
+        };
+      }
+    },
+    pants: {
+      label: 'Pantalón / jean', flat: 'pants', sexes: ['m', 'w'], ease: null,
+      data: { m: 'mPants', w: 'wBottoms' },
+      extra: (sex) => sex === 'm' ? { label: 'Largo de pierna (L)', def: 'R', options: [
+        { id: 'S', label: '29/30 · Short', sub: 'EU 38 · 168–173', v: 75 }, { id: 'R', label: '31–32 · Regular', sub: 'EU 40–42 · 173–183', v: 80 },
+        { id: 'L', label: '33–34 · Long', sub: 'EU 44–46 · 183–193', v: 85 }, { id: 'XL', label: '36–38 · X-Long', sub: 'EU 48 · 193–203', v: 94 }] }
+        : { label: 'Largo de pierna (inseam)', def: 'R', options: [
+        { id: 'S', label: 'Short · 28"', sub: '≤ 155 cm', v: 71 }, { id: 'R', label: 'Regular · 30"', sub: '157–160 cm', v: 77 },
+        { id: 'L', label: 'Long · 32"', sub: '163–170 cm', v: 81.5 }, { id: 'XL', label: 'X-Long · 34"', sub: '≥ 173 cm', v: 87 }] },
+      dims: (sex) => bottomDims(FLATS.pants, { waist: 1, hip: 1, thigh: sex === 'm', inseam: 1, length: 1 }),
+      compute(sex, row, ease, ex, line) {
+        const inseam = ex.v + (sex === 'w' ? line.inseam : 0);
+        return {
+          waist: { val: num(row.waist), sub: `W${sex === 'm' ? row.us : row.w} · contorno` },
+          hip: { val: num(row.hip), sub: 'contorno de cadera' },
+          thigh: sex === 'm' ? { val: num(row.thigh), sub: 'contorno de muslo' } : undefined,
+          inseam: { val: inseam, sub: `inseam ${ex.label.split(' · ')[sex === 'm' ? 0 : 1]}` },
+          length: { val: r05(inseam + (sex === 'm' ? 27 : 24)), est: true, sub: 'entrepierna + tiro' }
+        };
+      }
+    },
+    shorts: {
+      label: 'Short / bermuda', flat: 'shorts', sexes: ['m', 'w'], ease: null,
+      data: { m: 'mPants', w: 'wBottoms' },
+      extra: (sex) => ({ label: 'Largo de entrepierna', def: 'M', options: sex === 'm'
+        ? [{ id: 'S', label: '5"', sub: 'corto', v: 12.7 }, { id: 'M', label: '7"', sub: 'medio', v: 17.8 }, { id: 'L', label: '9"', sub: 'bermuda', v: 22.9 }, { id: 'XL', label: '11"', sub: 'rodilla', v: 27.9 }]
+        : [{ id: 'S', label: '3"', sub: 'corto', v: 7.6 }, { id: 'M', label: '5"', sub: 'medio', v: 12.7 }, { id: 'L', label: '7"', sub: 'bermuda', v: 17.8 }, { id: 'XL', label: '9"', sub: 'rodilla', v: 22.9 }] }),
+      dims: (sex) => bottomDims(FLATS.shorts, { waist: 1, hip: 1, thigh: sex === 'm', inseam: 1, length: 1 }),
+      compute(sex, row, ease, ex) {
+        return {
+          waist: { val: num(row.waist), sub: `W${sex === 'm' ? row.us : row.w} · contorno` },
+          hip: { val: num(row.hip), sub: 'contorno de cadera' },
+          thigh: sex === 'm' ? { val: num(row.thigh), sub: 'contorno de muslo' } : undefined,
+          inseam: { val: ex.v, est: true, sub: `${ex.label} · estándar comercial` },
+          length: { val: r05(ex.v + (sex === 'm' ? 27 : 24)), est: true, sub: 'entrepierna + tiro' }
+        };
+      }
+    },
+    skirt: {
+      label: 'Pollera', flat: 'skirt', sexes: ['w'], ease: null,
+      data: { w: 'wBottoms' },
+      extra: () => ({ label: 'Largo', def: 'K', options: [
+        { id: 'M', label: 'Mini', sub: 'medio muslo', v: 42 }, { id: 'K', label: 'Rodilla', sub: 'a la rodilla', v: 58 },
+        { id: 'D', label: 'Midi', sub: 'media pantorrilla', v: 75 }, { id: 'X', label: 'Maxi', sub: 'al tobillo', v: 95 }] }),
+      dims: () => bottomDims(FLATS.skirt, { waist: 1, hip: 1, length: 1 }),
+      compute(sex, row, ease, ex, line) {
+        return {
+          waist: { val: num(row.waist), sub: `W${row.w} · contorno` },
+          hip: { val: num(row.hip), sub: 'contorno de cadera' },
+          length: { val: r05(ex.v + line.len), est: true, sub: `${ex.label} · desde cintura` }
+        };
+      }
+    }
+  };
+
+  const ACCESSORIES = {
+    shoes: {
+      label: 'Calzado', note: 'Tabla de referencia de Nike por largo de pie. La columna US de la guía queda ½–1 talle por encima; AR y CN de la guía son inconsistentes y se omiten. BR ≈ EU − 2.',
+      extra: (sex) => ({ label: 'Ancho de horma (US)', def: sex === 'm' ? 'D' : 'B', options: WIDTHS }),
+      compute(sex, row, ex) {
+        return {
+          A: { val: num(row.foot), sub: `${row.mp} mm · Mondopoint` },
+          B: { val: NaN, text: `Horma ${ex.label}`, est: true, note: ex.sub }
+        };
+      }
+    },
+    socks: {
+      label: 'Medias', note: 'Por su tejido elástico, cada talle de media cubre un rango amplio de largo de pie. La etiqueta numérica US (9–11, 10–13) no es el número de zapato.',
+      compute(sex, row) { return { A: { val: num(row.jp), sub: `rango ${row.jp} cm` } }; }
+    },
+    belt: {
+      label: 'Cinturón', note: 'El talle de cinturón es el largo en cm desde la hebilla hasta el agujero central; cubre pretinas de ±2,5 cm (s.Oliver).',
+      compute(sex, row) { return { A: { val: num(row.size), sub: `pretina ${row.waist} cm` } }; }
+    },
+    cap: {
+      label: 'Gorra',
+      get note() { return extraObj().id === 'gen' ? 'Gorra clásica de 6 paneles (base 9FORTY, sin logo) con talles por contorno de cabeza, en la escala de New Era.' : 'Fuente: sizing chart y guías de silueta oficiales de New Era. No publica altura de copa ni largo de visera en cm.'; },
+      extra: () => ({ label: 'Modelo', def: 'gen', options: CAP_LIB.map((f) => ({ id: f.id, label: f.label, subs: f.subs })) }),
+      compute(sex, row) {
+        const ex = capSub();
+        return {
+          A: { val: num(row.cm), sub: ex.fit === 'generic' ? `${row.in}" · US ${clean(row.us)} · UK ${row.uk} · elástica ${row.letter}` : `${row.in}" · ${row.cm} cm` },
+          B: { text: CROWN_TXT[ex.crown], est: true, sub: `copa ${ST_TXT[ex.st]}${ex.aframe ? ' · A-Frame (frente sin costura)' : ''}` },
+          C: { text: ex.visor === 'flat' ? 'Plana' : 'Curva', est: true, sub: ex.visor === 'flat' ? 'visera plana' : 'visera precurvada' },
+          D: { text: CLOSURE_TXT[ex.closure], est: true, sub: 'tipo de cierre' }
+        };
+      }
+    },
+    hat: {
+      label: 'Sombrero', note: 'Europa y Japón usan el contorno de cabeza en cm. US ≈ contorno (pulg.) ÷ π en octavos; UK = US − ⅛ (valores derivados, verificá con la marca).',
+      compute(sex, row) { return { A: { val: num(row.cm), sub: `${row.in}" · US ${row.us} · UK ${row.uk}` } }; }
+    },
+    ring: {
+      label: 'Anillo', note: 'ISO 8653: el talle EU es la circunferencia interior en mm. US: diámetro = 11,63 + 0,8128 × talle.',
+      compute(sex, row) { return { A: { val: num(row.diam), sub: 'interior, en mm' }, B: { val: num(row.eu), sub: `EU ${row.eu} · US ${row.us} · UK ${row.uk}` } }; }
+    }
+  };
+
+  /* ==========================================================================
+     Estado
+     ========================================================================== */
+  const C = window.Compendio;
+  const DEFAULT_STATE = { v: 2, sex: 'm', item: 'tee', sys: {}, row: {}, ease: {}, extra: {}, line: 'std', capSub: {}, capView: null, lastCm: {} };
+  let state = { ...DEFAULT_STATE };
+  const saved = C.load(C.KEYS.sz, null);
+  // El formato anterior ({ cat, mode, … }) no es compatible: se descarta
+  if (saved && saved.v === 2) state = { ...DEFAULT_STATE, ...saved };
+  const save = () => C.save(C.KEYS.sz, state);
   const $ = (id) => document.getElementById(id);
-  const cat = () => CATS[state.cat];
-  const system = () => {
-    const s = state.region[state.cat];
-    return cat().systems.includes(s) ? s : cat().systems[0];
-  };
-  const fmtCm = (n) => C.fmtNum(n, 1, n % 1 ? 1 : 0);
-  const fmtRange = (r) => fmtCm(r[0]) + '–' + fmtCm(r[1]);
 
-  /* --------------------------------- Render -------------------------------- */
-  // Categoría equivalente al cambiar de género: remeras ↔ tops, pantalones ↔ pantalones, calzado ↔ calzado
-  const catsOf = (g) => Object.keys(CATS).filter((id) => CATS[id].gender === g);
-  function setGender(g) {
-    if (cat().gender === g) return;
-    const slot = catsOf(cat().gender).indexOf(state.cat);
-    state.cat = catsOf(g)[slot] || catsOf(g)[0];
-    persist();
-    renderAll();
+  const isAcc = () => !!ACCESSORIES[state.item];
+  const ctxKey = () => state.item + ':' + state.sex;
+  function dataset() {
+    if (isAcc()) return ACC_DATA[state.item](state.sex);
+    return DATA[GARMENTS[state.item].data[state.sex]];
   }
-  document.querySelectorAll('#gender-tabs button').forEach((b) => {
-    b.addEventListener('click', () => setGender(b.dataset.gender));
-  });
+  function validate() {
+    if (!GARMENTS[state.item] && !ACCESSORIES[state.item]) state.item = 'tee';
+    if (GARMENTS[state.item] && !GARMENTS[state.item].sexes.includes(state.sex)) state.item = 'tee';
+  }
+  const sysName = (ds) => { const s = state.sys[ctxKey()]; const k = Object.keys(ds.systems); return k.includes(s) ? s : k[0]; };
+  const rowIdx = (ds) => { const i = state.row[ctxKey()]; return Number.isInteger(i) && ds.rows[i] ? i : ds.mid; };
+  const easeObj = () => { const g = GARMENTS[state.item]; return EASES.find((e) => e.id === (state.ease[state.item] || (g && g.ease))) || EASES[2]; };
+  function extraDef() {
+    const src = isAcc() ? ACCESSORIES[state.item] : GARMENTS[state.item];
+    return src.extra ? src.extra(state.sex) : null;
+  }
+  function extraObj() {
+    const ex = extraDef();
+    if (!ex) return null;
+    return ex.options.find((o) => o.id === state.extra[ctxKey()]) || ex.options.find((o) => o.id === ex.def) || ex.options[0];
+  }
+  const lineObj = () => (state.sex === 'w' && !isAcc() ? LINES.find((l) => l.id === state.line) : null) || LINES[0];
 
+  /* ==========================================================================
+     Dibujo de cotas
+     ========================================================================== */
+  function arrow(x, y, ang) {
+    const a = 7, w = 3.5, c = Math.cos(ang), s = Math.sin(ang);
+    return `<path class="dim-arrow" d="M${x} ${y} L${x - c * a - s * w} ${y - s * a + c * w} L${x - c * a + s * w} ${y - s * a - c * w} Z"/>`;
+  }
+  function tag(x, y, text, est) {
+    const w = text.length * 7 + 12;
+    return `<g class="dim-tag${est ? ' est' : ''}"><rect x="${x - w / 2}" y="${y - 10}" width="${w}" height="20"/><text x="${x}" y="${y + 4}" text-anchor="middle">${esc(text)}</text></g>`;
+  }
+  function seg(x1, y1, x2, y2) {
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    return `<path class="dim-line" d="M${x1} ${y1} L${x2} ${y2}"/>${arrow(x2, y2, ang)}${arrow(x1, y1, ang + Math.PI)}`;
+  }
+  function dimSvg(d, m, i) {
+    const label = `${d.k} ${m.text || fmt(m.val)}`;
+    let g = '';
+    if (d.type === 'h') {
+      const y = d.y + (d.off || 0);
+      if (d.off) g += `<path class="dim-ext" d="M${d.x1} ${d.y} V${y} M${d.x2} ${d.y} V${y}"/>`;
+      g += seg(d.x1, y, d.x2, y) + tag((d.x1 + d.x2) / 2, y, label, m.est);
+    } else if (d.type === 'v') {
+      g += `<path class="dim-ext" d="M${d.fromX} ${d.y1} H${d.x} M${d.fromX2 ?? d.fromX} ${d.y2} H${d.x}"/>`;
+      g += seg(d.x, d.y1, d.x, d.y2) + tag(d.x, (d.y1 + d.y2) / 2, label, m.est);
+    } else if (d.type === 'out') {
+      const ang = Math.atan2(d.y2 - d.y1, d.x2 - d.x1) + Math.PI / 2;
+      const dx = Math.cos(ang) * d.off, dy = Math.sin(ang) * d.off;
+      g += `<path class="dim-ext" d="M${d.x1} ${d.y1} l${dx * 1.2} ${dy * 1.2} M${d.x2} ${d.y2} l${dx * 1.2} ${dy * 1.2}"/>`;
+      g += seg(d.x1 + dx, d.y1 + dy, d.x2 + dx, d.y2 + dy);
+      // Etiqueta del lado de afuera de la cota, sin pisar la prenda
+      const k = d.tagOut ? 1 + 34 / Math.abs(d.off) : 1;
+      g += tag((d.x1 + d.x2) / 2 + dx * k, (d.y1 + d.y2) / 2 + dy * k, label, m.est);
+    } else if (d.type === 'poly') {
+      // Manga de camisa: centro de nuca → punta de hombro (por arriba) → puño (por afuera)
+      const [a, b, c] = d.pts;
+      const ang = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.PI / 2;
+      const dx = Math.cos(ang) * 20, dy = Math.sin(ang) * 20;
+      g += `<path class="dim-line" d="M${a[0]} ${a[1] - 4} L${b[0] + dx} ${b[1] + dy} L${c[0] + dx} ${c[1] + dy}"/>` +
+        `<path class="dim-ext" d="M${b[0]} ${b[1]} L${b[0] + dx * 1.2} ${b[1] + dy * 1.2} M${c[0]} ${c[1]} L${c[0] + dx * 1.2} ${c[1] + dy * 1.2}"/>` +
+        `<circle cx="${a[0]}" cy="${a[1] - 4}" r="3" class="dim-arrow"/>` + arrow(c[0] + dx, c[1] + dy, Math.atan2(c[1] - b[1], c[0] - b[0])) +
+        tag((b[0] + c[0]) / 2 + dx * 2.7, (b[1] + c[1]) / 2 + dy * 2.7, label, m.est);
+    } else if (d.type === 'curveOut') {
+      // Contorno: líneas de referencia hacia abajo y curva por fuera del objeto
+      const [x1, y1, x2, y2, drop] = d.d;
+      const yb = Math.max(y1, y2) + drop;
+      g += `<path class="dim-ext" d="M${x1} ${y1} V${yb} M${x2} ${y2} V${yb}"/>` +
+        `<path class="dim-line" d="M${x1} ${yb} Q${(x1 + x2) / 2} ${yb + 34} ${x2} ${yb}"/>` +
+        arrow(x1, yb, Math.PI * 0.82) + arrow(x2, yb, Math.PI * 0.18) + tag((x1 + x2) / 2, yb + 36, label, m.est);
+    } else if (d.type === 'arc') {
+      const { cx, cy, r, a1, a2 } = d;
+      const P = (a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+      const [sx, sy] = P(a1), [ex, ey] = P(a2);
+      g += `<path class="dim-line" d="M${sx} ${sy} A${r} ${r} 0 0 1 ${ex} ${ey}"/>` +
+        arrow(sx, sy, (a1 - 90) * Math.PI / 180) + arrow(ex, ey, (a2 + 90) * Math.PI / 180) + tag(cx, cy - r - 16, label, m.est);
+    } else if (d.type === 'ellipseOut') {
+      // Contorno: arco concéntrico a la base, del lado de atrás (sin cruzar la visera)
+      const { cx, cy } = d, rx = d.rx + 16, ry = d.ry + 10;
+      const P = (a) => [cx + rx * Math.cos(a * Math.PI / 180), cy + ry * Math.sin(a * Math.PI / 180)];
+      const [sx, sy] = P(-50), [ex, ey] = P(70);
+      g += `<path class="dim-line" d="M${sx} ${sy} A${rx} ${ry} 0 0 1 ${ex} ${ey}"/>` +
+        arrow(sx, sy, -Math.PI * 0.62) + arrow(ex, ey, Math.PI * 0.85) + tag(cx + rx - 4, cy + ry + 22, label, m.est);
+    } else if (d.type === 'label') {
+      g += `<path class="dim-ext" d="M${d.x} ${d.y} L${d.tx} ${d.ty}"/><circle cx="${d.x}" cy="${d.y}" r="2.5" class="dim-arrow"/>` + tag(d.tx, d.ty, label, true);
+    } else if (d.type === 'curve') {
+      const [x1, y1, cx, cy, x2, y2] = d.d;
+      g += `<path class="dim-line" d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}"/>` + tag(cx, (cy + Math.min(y1, y2)) / 2 + 14, label, m.est);
+    }
+    return `<g class="dim" style="--i:${i}">${g}</g>`;
+  }
+
+  const VIEW = 'viewBox="-40 -30 380 470" preserveAspectRatio="xMidYMid meet"';
+  function flatSvg(f) {
+    const mirror = (s) => `${s}<g transform="translate(300 0) scale(-1 1)">${s}</g>`;
+    return mirror(`<path class="flat-fill" d="${f.half} Z"/>`) + mirror(`<path class="flat-line" d="${f.half}"/>${f.det}`) + f.c;
+  }
+
+  /* ==========================================================================
+     Render
+     ========================================================================== */
   function renderTabs() {
-    document.querySelectorAll('#gender-tabs button').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.gender === cat().gender));
-    });
-    const tabs = $('cat-tabs');
-    tabs.innerHTML = '';
-    catsOf(cat().gender).forEach((id) => {
-      const c = CATS[id];
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', String(id === state.cat));
-      b.innerHTML = TAB_ICONS[c.fig] + '<span></span>';
-      b.querySelector('span').textContent = c.label;
-      b.addEventListener('click', () => { state.cat = id; persist(); renderAll(); });
-      tabs.appendChild(b);
-    });
+    document.querySelectorAll('#sex-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sex === state.sex)));
+    const make = (wrap, entries) => {
+      wrap.innerHTML = '';
+      entries.forEach(([id, item]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(id === state.item));
+        b.textContent = item.label;
+        b.addEventListener('click', () => { state.item = id; save(); renderAll(); });
+        wrap.appendChild(b);
+      });
+    };
+    make($('tabs-garments'), Object.entries(GARMENTS).filter(([, g]) => g.sexes.includes(state.sex)));
+    make($('tabs-acc'), Object.entries(ACCESSORIES));
   }
 
-  function renderMode() {
-    $('mode-size').setAttribute('aria-pressed', String(state.mode === 'size'));
-    $('mode-cm').setAttribute('aria-pressed', String(state.mode === 'cm'));
-    $('by-size').hidden = state.mode !== 'size';
-    $('by-cm').hidden = state.mode !== 'cm';
-  }
-
-  function renderSystems() {
-    const wrap = $('sys-tabs');
+  function chipButtons(wrap, items, isOn, onPick, rich) {
     wrap.innerHTML = '';
-    cat().systems.forEach((s) => {
+    items.forEach((it, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = s;
-      b.title = SYS_FULL[s] || s;
-      b.setAttribute('aria-pressed', String(s === system()));
-      b.addEventListener('click', () => { state.region[state.cat] = s; persist(); renderSystems(); renderSizes(); evaluate(); });
+      if (rich) b.innerHTML = `${esc(it.label)}<small>${esc(it.sub || '')}</small>`;
+      else b.textContent = it.label;
+      b.setAttribute('aria-pressed', String(isOn(it, i)));
+      b.addEventListener('click', () => onPick(it, i));
       wrap.appendChild(b);
     });
   }
 
-  function renderSizes() {
-    const grid = $('size-grid');
-    grid.innerHTML = '';
-    const sys = system();
-    const sel = state.lastSize[state.cat];
-    cat().table.forEach((row, i) => {
+  function renderControls(ds) {
+    // Línea (solo prendas de mujer)
+    const showLine = state.sex === 'w' && !isAcc();
+    $('line-field').hidden = !showLine;
+    if (showLine) chipButtons($('line-chips'), LINES, (l) => l.id === lineObj().id, (l) => { state.line = l.id; save(); renderAll(); }, true);
+
+    // Sistema
+    const sys = $('sys-tabs');
+    sys.innerHTML = '';
+    Object.keys(ds.systems).forEach((name) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'reveal';
-      b.style.setProperty('--i', i);
-      b.textContent = row.s[sys];
-      b.setAttribute('aria-pressed', String(sel === i));
-      b.addEventListener('click', () => { state.lastSize[state.cat] = i; persist(); renderSizes(); evaluate(); });
-      grid.appendChild(b);
+      b.textContent = name;
+      b.setAttribute('aria-pressed', String(name === sysName(ds)));
+      b.addEventListener('click', () => { state.sys[ctxKey()] = name; save(); renderControls(ds); });
+      sys.appendChild(b);
     });
+
+    // Talles en el sistema elegido
+    const field = ds.systems[sysName(ds)];
+    const items = ds.rows.map((r, i) => ({ label: clean(r[field]), i })).filter((x) => x.label && x.label !== '—');
+    chipButtons($('size-chips'), items, (x) => x.i === rowIdx(ds), (x) => { state.row[ctxKey()] = x.i; save(); renderAll(); });
+
+    // Opción extra (largo, copa, ancho…)
+    const ex = extraDef();
+    $('extra-field').hidden = !ex;
+    if (ex) {
+      $('extra-label').textContent = ex.label;
+      chipButtons($('extra-chips'), ex.options, (o) => o.id === extraObj().id, (o) => { state.extra[ctxKey()] = o.id; state.capView = null; save(); renderAll(); }, true);
+    }
+
+    // En gorras el modelo y el tipo van primero (antes de sistema y talle)
+    const capFirst = state.item === 'cap';
+    ['line-field', 'extra-field', 'sub-field', 'sys-tabs', 'size-chips', 'measure-field', 'ease-field'].forEach((id) => {
+      const el = id === 'sys-tabs' || id === 'size-chips' ? $(id).closest('.field') : $(id);
+      el.style.order = capFirst ? { 'line-field': 0, 'extra-field': 1, 'sub-field': 2, 'sys-tabs': 3, 'size-chips': 4, 'measure-field': 5, 'ease-field': 6 }[id] : '';
+    });
+
+    // Subtipo de gorra (según la familia elegida)
+    const subs = state.item === 'cap' ? extraObj().subs : null;
+    $('sub-field').hidden = !(subs && subs.length > 1);
+    if (subs && subs.length > 1) {
+      chipButtons($('sub-chips'), subs, (o) => o.id === capSub().id, (o) => {
+        state.capSub = { ...(state.capSub || {}), [extraObj().id]: o.id };
+        state.capView = null;
+        save();
+        renderAll();
+      }, true);
+    }
+
+    // Holgura
+    const g = GARMENTS[state.item];
+    const showEase = !!(g && g.ease);
+    $('ease-field').hidden = !showEase;
+    if (showEase) chipButtons($('ease-chips'), EASES, (e) => e.id === easeObj().id, (e) => { state.ease[state.item] = e.id; save(); renderAll(); }, true);
   }
 
-  function renderGuide() {
-    const c = cat();
-    $('guide').innerHTML = FIGS[c.fig] + '<p></p><div class="tip"></div><p class="hint source-note"></p>';
-    $('guide').querySelector('.source-note').textContent = c.key === 'foot'
-      ? 'Referencia: guía de talles de Nike por largo de pie. Otras marcas pueden variar ±½ talle; BR es aproximado (EU − 2).'
-      : 'Tabla orientativa: no hay un estándar único y cada marca ajusta sus talles. Ante la duda, consultá la guía de la marca.';
-    $('guide').querySelector('p').textContent = c.tip;
-    $('guide').querySelector('.tip').textContent = c.extra;
-    $('cm-label').textContent = c.cmLabel;
-    const last = state.lastCm[state.cat];
-    $('cm').value = last != null && last !== '' ? fmtCm(last) : '';
+  function renderFigure(dims, measures) {
+    let base;
+    if (isAcc()) { const a = ACC_FLATS[state.item]; base = typeof a.svg === 'function' ? a.svg(extraObj()) : a.svg; }
+    else base = flatSvg(FLATS[GARMENTS[state.item].flat]);
+    const visible = dims.filter((d) => { const m = measures[d.key || d.k]; return m && (isFinite(m.val) || m.text); });
+    const dimHtml = visible.map((d, i) => dimSvg(d, measures[d.key || d.k], i)).join('');
+    const isCap = state.item === 'cap';
+    let vb = VIEW;
+    if (isCap) { const v = capSub().views[capViewIdx()]; vb = `viewBox="-60 -24 ${v.w + 130} ${v.h + 96}" preserveAspectRatio="xMidYMid meet"`; }
+    $('stage').classList.toggle('cap', isCap);
+    $('stage').innerHTML = `<svg ${vb} role="img" aria-label="Plano técnico con medidas">${base}${dimHtml}</svg>`;
+    const strip = $('view-strip');
+    strip.hidden = !isCap;
+    if (isCap) {
+      const views = capSub().views;
+      strip.innerHTML = views.map((v, i) =>
+        `<button type="button" data-view="${i}" aria-pressed="${i === capViewIdx()}"><img class="cap-img" src="${v.src}" alt="">${esc(v.label)}</button>`).join('');
+      strip.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state.capView = +b.dataset.view; save(); renderAll(); }));
+    }
+    return visible;
   }
 
-  function renderTable(hitIdx) {
-    const c = cat();
-    const sys = system();
-    const head = '<thead><tr>' + c.systems.map((s) => `<th${s === sys ? ' style="color:var(--ink)"' : ''}>${s}</th>`).join('') + `<th>${c.cmLabel.replace('Contorno de ', '')} (cm)</th></tr></thead>`;
-    const body = '<tbody>' + c.table.map((row, i) =>
-      `<tr data-i="${i}" class="${i === hitIdx ? 'hit' : ''}">` + c.systems.map((s) => `<td>${row.s[s]}</td>`).join('') + `<td>${fmtRange(row.r)}</td></tr>`
-    ).join('') + '</tbody>';
-    $('table').innerHTML = head + body;
-  }
-
-  // Escala horizontal con un segmento por talle y marcador en la medida ingresada
-  function renderScale(hitIdx, cmValue) {
-    const c = cat();
-    const sys = system();
-    const min = c.table[0].r[0];
-    const max = c.table[c.table.length - 1].r[1];
-    const pad = (max - min) * 0.06;
-    const lo = min - pad, hi = max + pad;
-    const W = Math.max(300, Math.round($('scale').clientWidth || 600)), X0 = 8, X1 = W - 8;
-    const x = (v) => X0 + ((v - lo) / (hi - lo)) * (X1 - X0);
-    const segs = c.table.map((row, i) => {
-      const a = x(row.r[0]), b = x(row.r[1] + (c.key === 'foot' ? 0.1 : 1));
-      return `<rect class="seg${i === hitIdx ? ' hit' : ''}" x="${a}" y="26" width="${Math.max(2, b - a - 2)}" height="26"/>
-        <text x="${(a + b) / 2}" y="44" text-anchor="middle" font-size="11" font-weight="600">${row.s[sys]}</text>`;
+  function renderSpec(visible, measures) {
+    $('spec').innerHTML = visible.map((d, i) => {
+      const m = measures[d.key || d.k];
+      const val = m.text ? m.text : `${fmt(m.val)} cm`;
+      return `<div class="spec-item reveal${m.est ? ' est' : ''}" style="--i:${i}">
+        <span class="k">${d.k}</span><span class="name">${esc(d.name)}</span>
+        <span class="val mono">${esc(val)}</span>
+        <span class="sub">${m.est ? '≈ estimado · ' : ''}${esc(m.note || m.sub || '')}</span></div>`;
     }).join('');
-    const ticks = [min, (min + max) / 2, max].map((v) => `<text x="${x(v)}" y="68" text-anchor="middle" font-size="10" opacity="0.65">${fmtCm(Math.round(v * 10) / 10)}</text>`).join('');
-    let marker = '';
-    if (isFinite(cmValue)) {
-      const mx = Math.max(X0, Math.min(X1, x(cmValue)));
-      marker = `<g class="marker" style="transform:translateX(${mx}px)">
-        <path d="M0 22 L-6 12 L6 12 Z" fill="currentColor"/>
-        <line x1="0" y1="22" x2="0" y2="56" stroke="currentColor" stroke-width="2"/>
-        <text x="0" y="8" text-anchor="middle" font-size="11" font-weight="600">${fmtCm(cmValue)}</text></g>`;
-    }
-    $('scale').innerHTML = `<h2 class="section-title"><span>Escala de ${c.cmLabel.toLowerCase()}</span><span>cm</span></h2>
-      <svg class="figure" viewBox="0 0 ${W} 74">${segs}${ticks}${marker}</svg>`;
   }
 
-  function renderResult(row, opts = {}) {
-    const c = cat();
-    const sys = system();
-    const res = $('result');
-    if (!row) {
-      res.innerHTML = opts.message
-        ? `<div class="result-head"><span class="big">${opts.message}</span>${opts.status ? `<span class="status ${opts.status[0]}">${opts.status[1]}</span>` : ''}</div>`
-        : '<div class="result-head"><span class="big" style="color:var(--ink-muted)">Elegí un talle o ingresá tu medida</span></div>';
-      return;
-    }
-    const title = opts.title || `Talle ${row.s[sys]} (${sys})`;
-    const cards = c.systems.map((s, i) => `
-      <div class="equiv-card reveal${s === sys && state.mode === 'size' ? ' origin' : ''}" style="--i:${i}">
-        <span class="sys">${s}</span><span class="val mono">${row.s[s]}</span><span class="full">${SYS_FULL[s] || ''}</span>
-      </div>`).join('');
-    res.innerHTML = `
-      <div class="result-head"><span class="big"></span>${opts.status ? `<span class="status ${opts.status[0]}">${opts.status[1]}</span>` : ''}</div>
-      <div class="equiv">${cards}
-        <div class="equiv-card cm reveal" style="--i:${c.systems.length}"><span class="sys">${c.cmLabel}</span><span class="val mono">${fmtRange(row.r)}</span><span class="full">centímetros</span></div>
-      </div>`;
-    res.querySelector('.big').textContent = title;
+  function renderTable(ds) {
+    const sel = rowIdx(ds);
+    $('table-name').textContent = `Tabla · ${ds.name}`;
+    $('table').innerHTML = '<thead><tr>' + ds.cols.map(([, h]) => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
+      ds.rows.map((r, i) => `<tr data-i="${i}" class="${i === sel ? 'hit' : ''}">` +
+        ds.cols.map(([k]) => { const v = String(r[k] ?? '—'); return `<td${v.includes('*') ? ' class="fix" title="Corregido respecto de la guía"' : ''}>${esc(clean(v))}</td>`; }).join('') + '</tr>').join('') +
+      '</tbody>';
   }
 
-  function evaluate() {
-    const c = cat();
-    if (state.mode === 'size') {
-      const i = state.lastSize[state.cat];
-      const row = Number.isInteger(i) ? c.table[i] : null;
-      renderResult(row);
-      renderTable(row ? i : -1);
-      renderScale(row ? i : -1, row ? (row.r[0] + row.r[1]) / 2 : NaN);
+  const MEASURE_LABEL = { chest: 'Contorno de pecho', bust: 'Contorno de busto', waist: 'Contorno de cintura', hip: 'Contorno de cadera', foot: 'Largo del pie', jp: 'Largo del pie', cm: 'Contorno de cabeza', eu: 'Circunferencia interna (mm)' };
+  function rangeOf(v) {
+    const m = String(v ?? '').replace('*', '').replace(/(\d),(\d)/g, '$1.$2').match(/\d+(?:\.\d+)?/g);
+    if (!m) return null;
+    const a = m.map(Number);
+    return [a[0], a[a.length - 1]];
+  }
+  function lookupMeasure(raw) {
+    const ds = dataset();
+    const hint = $('measure-hint');
+    const v = C.parseNum(raw);
+    state.lastCm[ctxKey()] = isFinite(v) ? v : null;
+    if (!isFinite(v) || v <= 0) { hint.textContent = ''; save(); return; }
+    const tol = ds.tol ?? 6;
+    let best = -1, bestD = Infinity;
+    ds.rows.forEach((r, i) => {
+      const rg = rangeOf(r[ds.primary]);
+      if (!rg) return;
+      const d = v < rg[0] ? rg[0] - v : v > rg[1] ? v - rg[1] : 0;
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best < 0 || bestD > tol) {
+      hint.textContent = `${C.fmtNum(v, 1, 0)} está fuera de la tabla`;
+      save();
       return;
     }
-    const v = state.lastCm[state.cat];
-    if (v == null || !isFinite(v) || v <= 0) {
-      renderResult(null);
-      renderTable(-1);
-      renderScale(-1, NaN);
-      return;
-    }
-    const step = c.key === 'foot' ? 0.1 : 1;
-    let idx = c.table.findIndex((row) => v >= row.r[0] && v < row.r[1] + step);
-    let status = ['ok', 'Coincidencia exacta'];
-    if (idx < 0) {
-      let best = -1, bestD = Infinity;
-      c.table.forEach((row, i) => {
-        const d = v < row.r[0] ? row.r[0] - v : v - row.r[1];
-        if (d < bestD) { bestD = d; best = i; }
-      });
-      if (bestD < (c.key === 'foot' ? TOLERANCE_FOOT_CM : TOLERANCE_CM)) {
-        idx = best;
-        status = ['warn', `Aproximado · ${fmtCm(Math.round(bestD * 10) / 10)} cm ${v < c.table[best].r[0] ? 'por debajo' : 'por encima'}`];
-      } else {
-        renderResult(null, { message: `${fmtCm(v)} cm está fuera de la tabla`, status: ['err', 'Sin talle'] });
-        renderTable(-1);
-        renderScale(-1, v);
-        return;
+    hint.textContent = bestD === 0 ? 'Coincidencia exacta' : `Aproximado: ${C.fmtNum(bestD, 1, 0)} fuera del rango`;
+    state.row[ctxKey()] = best;
+    save();
+    renderAll(true);
+  }
+  $('measure').addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/[^\d.,]/g, '');
+    clearTimeout(lookupMeasure.t);
+    lookupMeasure.t = setTimeout(() => lookupMeasure(e.target.value), 220);
+  });
+  $('measure').addEventListener('focus', (e) => e.target.select());
+
+  function renderAll(keepMeasure) {
+    validate();
+    renderTabs();
+    const ds = dataset();
+    renderControls(ds);
+    const mf = $('measure-field');
+    mf.hidden = !ds.primary;
+    if (ds.primary) {
+      $('measure-label').textContent = `Buscar por medida · ${MEASURE_LABEL[ds.primary] || ''}`;
+      if (!keepMeasure) {
+        const last = state.lastCm[ctxKey()];
+        $('measure').value = last != null ? C.fmtNum(last, 1, 0) : '';
+        $('measure-hint').textContent = '';
       }
     }
-    const row = c.table[idx];
-    renderResult(row, { title: `${fmtCm(v)} cm → ${row.s[c.systems[0]]} (${c.systems[0]})`, status });
-    renderTable(idx);
-    renderScale(idx, v);
+    const row = ds.rows[rowIdx(ds)];
+    const ex = extraObj();
+    let dims, measures, note;
+    if (isAcc()) {
+      const acc = ACCESSORIES[state.item];
+      measures = acc.compute(state.sex, row, ex);
+      dims = ACC_FLATS[state.item].dims(ex);
+      note = acc.note + (ds.fixNote ? ' ' + ds.fixNote : '');
+      $('stage-left').textContent = 'Esquema de medición';
+      $('stage-right').textContent = '';
+    } else {
+      const g = GARMENTS[state.item];
+      const ease = g.ease ? easeObj().cm : 0;
+      measures = g.compute(state.sex, row, ease, ex, lineObj(), ds);
+      dims = g.dims(state.sex);
+      const line = lineObj();
+      note = [ds.fixNote ? `<b>Correcciones:</b> ${esc(ds.fixNote)}` : '', line.info ? `<b>${esc(line.label)}:</b> ${esc(line.info)}` : '',
+        'Puntos de medida sobre la prenda extendida (convención de fichas técnicas, ISO 18890). Pecho/busto se informa como contorno: el ancho plano es la mitad.'].filter(Boolean).join('<br>');
+      $('stage-left').textContent = 'Plano frontal · cotas en cm';
+      $('stage-right').textContent = g.ease ? `${easeObj().label} · ${easeObj().cm >= 0 ? '+' : '−'}${fmt(Math.abs(easeObj().cm))} cm` : 'Sin holgura aplicada';
+    }
+    const visible = renderFigure(dims, measures);
+    renderSpec(visible, measures);
+    $('note').innerHTML = isAcc() ? esc(note) : note;
+    renderTable(ds);
   }
 
-  function renderAll() {
-    renderTabs();
-    renderMode();
-    renderSystems();
-    renderSizes();
-    renderGuide();
-    evaluate();
-  }
-
-  let resizeTimer = null;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(evaluate, 150); });
-
-  /* -------------------------------- Eventos -------------------------------- */
-  $('mode-size').addEventListener('click', () => { state.mode = 'size'; persist(); renderMode(); evaluate(); });
-  $('mode-cm').addEventListener('click', () => {
-    state.mode = 'cm';
-    persist();
-    renderMode();
-    evaluate();
-    $('cm').focus();
-  });
-
-  let cmTimer = null;
-  $('cm').addEventListener('input', (e) => {
-    e.target.value = e.target.value.replace(/[^\d.,]/g, '');
-    const v = C.parseNum(e.target.value);
-    state.lastCm[state.cat] = isFinite(v) ? v : null;
-    clearTimeout(cmTimer);
-    cmTimer = setTimeout(() => { persist(); evaluate(); }, 160);
-  });
-  $('cm').addEventListener('focus', (e) => e.target.select());
-
+  document.querySelectorAll('#sex-tabs button').forEach((b) => b.addEventListener('click', () => {
+    if (state.sex === b.dataset.sex) return;
+    state.sex = b.dataset.sex;
+    save();
+    renderAll();
+  }));
   $('table').addEventListener('click', (e) => {
     const tr = e.target.closest('tr[data-i]');
     if (!tr) return;
-    state.mode = 'size';
-    state.lastSize[state.cat] = +tr.dataset.i;
-    persist();
-    renderMode();
-    renderSizes();
-    evaluate();
+    state.row[ctxKey()] = +tr.dataset.i;
+    save();
+    renderAll();
   });
 
   renderAll();
